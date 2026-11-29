@@ -150,10 +150,17 @@ def _call_transformers(cfg: dict, messages: list, sampling: dict) -> str:
             model.eval()
             _LOCAL_MODELS[path] = (tokenizer, model, device)
         tokenizer, model, device = _LOCAL_MODELS[path]
-        text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        try:
+            text = tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
+            )
+        except TypeError:
+            text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         batch = tokenizer([text], return_tensors="pt").to(device)
         if sampling.get("seed") is not None:
             torch.manual_seed(int(sampling["seed"]))
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(int(sampling["seed"]))
         with torch.inference_mode():
             out = model.generate(**batch, max_new_tokens=int(sampling.get("max_new_tokens", 224)), do_sample=True,
                                  temperature=float(sampling.get("temperature", 0.2)),

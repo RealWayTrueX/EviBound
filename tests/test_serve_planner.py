@@ -35,6 +35,13 @@ class ServePlannerTests(unittest.TestCase):
         (runs / "demo_run" / "episodes.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
         (runs / "demo_run" / "COMPLETE").write_text("x\n")
         (runs / "not_a_run").mkdir()
+        # A v3.1-style run: no episodes.jsonl, the traces are split over episodes_<part>.jsonl files.
+        (runs / "split_run").mkdir()
+        for part, start in (("holdout_p1", 0), ("holdout_p2", 3)):
+            rows = [{"task_id": f"s{i % 2}", "variant": "clean", "condition": "M_plan", "seed": 22, "n": i}
+                    for i in range(start, start + 3)]
+            (runs / "split_run" / f"episodes_{part}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        (runs / "split_run" / "episodes.sha256").write_text("not a trace file\n")
         cls.planner = FakePlanner()
         cls.service = PlannerService(cls.planner, device="cpu", runs_dir=runs, token="secret-token")
         cls.server = make_server(cls.service, "127.0.0.1", 0)
@@ -89,7 +96,8 @@ class ServePlannerTests(unittest.TestCase):
         status, body = self.request("/runs")
         self.assertEqual(status, 200)
         runs = json.loads(body)["runs"]
-        self.assertEqual([(r["name"], r["episodes"], r["complete"]) for r in runs], [("demo_run", 6, True)])
+        self.assertEqual([(r["name"], r["episodes"], r["complete"], r["files"]) for r in runs],
+                         [("demo_run", 6, True, 1), ("split_run", 6, False, 2)])
         status, body = self.request("/runs/demo_run/episodes?task_id=t1&limit=2")
         self.assertEqual(status, 200)
         rows = [json.loads(line) for line in body.splitlines() if line.strip()]
@@ -97,6 +105,15 @@ class ServePlannerTests(unittest.TestCase):
         self.assertEqual(self.request("/runs/not_a_run/episodes")[0], 404)
         self.assertEqual(self.request("/runs/..%2Fdemo_run/episodes")[0], 404)
         self.assertEqual(self.request("/runs/demo_run/episodes?limit=x")[0], 400)
+
+    def test_a_run_split_over_several_files_is_read_in_order(self):
+        status, body = self.request("/runs/split_run/episodes")
+        self.assertEqual(status, 200)
+        self.assertEqual([json.loads(line)["n"] for line in body.splitlines() if line.strip()], [0, 1, 2, 3, 4, 5])
+        status, body = self.request("/runs/split_run/episodes?task_id=s1&seed=22&limit=2")
+        self.assertEqual([json.loads(line)["n"] for line in body.splitlines() if line.strip()], [1, 3])
+        status, body = self.request("/runs/split_run/episodes?limit=4")
+        self.assertEqual([json.loads(line)["n"] for line in body.splitlines() if line.strip()], [0, 1, 2, 3])
 
     def test_non_loopback_listener_requires_a_token(self):
         with self.assertRaises(SystemExit):

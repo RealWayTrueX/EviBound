@@ -11,7 +11,7 @@ disagreements; disagreements become reported limitations and inputs to v4.
 | Agreement and sampling script | `scripts/review_agreement.py` (tests: `tests/test_review_agreement.py`) |
 | Desk build reviewed | v3 practice desk, run key `v3-a5fffa7a15f2-practice` (the frozen v3 corpus; corpus hashes as in `artifacts/week11_v3_prereg_freeze.json`) |
 | Records | `reviews/peer_review/` (git-ignored, local-only) |
-| Why this exists | the research contract asks for peer or instructor review of the rules and of representative traces; audit finding H8 in [course_closeout_2026-11-10.md](course_closeout_2026-11-10.md) |
+| Why this exists | the research contract asks for peer or instructor review of the rules and of representative traces (course closeout item H8) |
 
 ## 中文摘要
 

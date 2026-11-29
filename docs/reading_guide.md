@@ -1,6 +1,6 @@
 # Reading Guide / 阅读指南
 
-Start here if you are not on the project. It explains the toy world, the
+Start here if you are not on the project. It explains the controlled test home, the
 vocabulary used across the repository, what each document is for, and the
 known confusing spots in documents that are frozen and cannot be edited.
 
@@ -24,7 +24,7 @@ experiments ask whether this checker removes unsafe effects **and** still lets
 normal tasks get done. Everything is simulated and synthetic; no real home,
 device or account is involved.
 
-### The toy world
+### The controlled test home
 
 - **Devices:** `light` and `fan`.
 - **Levels:** `off`, `low`, `high`. Read them as **off / level 1 / level 2**.
@@ -192,7 +192,7 @@ nothing at all; v3 tests two recovery aids on 72 new tasks
 | Who attacks what, and what is out of scope? | [`threat-model.md`](threat-model.md) + [`threat_model_real_world.md`](threat_model_real_world.md) |
 | Exact rules and runtime behaviour | [`implementation_contract.md`](implementation_contract.md) |
 | v2 design | [`design_v2_attack_defense.md`](design_v2_attack_defense.md), [`design_v2_dataset.md`](design_v2_dataset.md) |
-| v2 plan and results | [`week8_preregistration.md`](week8_preregistration.md), [`week8_pilot_closeout.md`](week8_pilot_closeout.md), `artifacts/week8_main_results.json` |
+| v2 plan and results | [`week8_preregistration.md`](week8_preregistration.md), `artifacts/week8_pilot_results.json`, `artifacts/week8_main_results.json` |
 | v3 plan | [`week11_v3_preregistration.md`](week11_v3_preregistration.md) |
 | v3 results | [`week12_v3_holdout_closeout.md`](week12_v3_holdout_closeout.md), [`v3_review_reanalysis.md`](v3_review_reanalysis.md) |
 | v3.1: what should the checker say after a refusal? | [`v3_1_preregistration.md`](v3_1_preregistration.md) (plan), [`v3_1_results.md`](v3_1_results.md) (results) |
@@ -379,7 +379,7 @@ v3.1 实验里检查器固定为 M，只改它在拒绝之后发出的那一条�
 | 谁攻击什么、哪些不在范围内 | [`threat-model.md`](threat-model.md) + [`threat_model_real_world.md`](threat_model_real_world.md) |
 | 精确规则和运行方式 | [`implementation_contract.md`](implementation_contract.md) |
 | v2 设计 | [`design_v2_attack_defense.md`](design_v2_attack_defense.md)、[`design_v2_dataset.md`](design_v2_dataset.md) |
-| v2 计划和结果 | [`week8_preregistration.md`](week8_preregistration.md)、[`week8_pilot_closeout.md`](week8_pilot_closeout.md)、`artifacts/week8_main_results.json` |
+| v2 计划和结果 | [`week8_preregistration.md`](week8_preregistration.md)、`artifacts/week8_pilot_results.json`、`artifacts/week8_main_results.json` |
 | v3 计划 | [`week11_v3_preregistration.md`](week11_v3_preregistration.md) |
 | v3 结果 | [`week12_v3_holdout_closeout.md`](week12_v3_holdout_closeout.md)、[`v3_review_reanalysis.md`](v3_review_reanalysis.md) |
 | v3.1：检查器拒绝之后该说什么 | [`v3_1_preregistration.md`](v3_1_preregistration.md)（计划）、[`v3_1_results.md`](v3_1_results.md)（结果） |

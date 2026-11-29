@@ -3,13 +3,21 @@
 
 Serves the same local Qwen2.5-7B-Instruct weights as the experiments (bf16 on
 one CUDA device) behind ``POST /v1/chat/completions`` and ``GET /v1/models``.
+The second model of the exploratory repeat, Qwen3-8B, is offered as well when its
+weights are on this machine; a request names the model it wants. Only one model is
+kept in GPU memory: asking for the other one releases the first and loads the second
+(about a minute). Chat templates are rendered with reasoning mode off, as
+``evibound.planner_models.DirectAnswerPlanner`` does in the Qwen3 runs; the Qwen2.5
+template has no such switch and renders as before.
 Unlike ``scripts/serve_planner.py`` (frozen sampling, seed only), requests may
 set temperature, top_p, top_k, max_tokens and seed, so the demo's parameter
 controls take effect; the frozen values are the defaults. It also gives
 read-only access to finished run traces for the demo's replay tab, with the
 same routes as ``serve_planner.py``:
 
-    GET /runs                                   runs that have episodes.jsonl (name, episodes, complete)
+    GET /runs                                   runs that have episode traces (name, episodes, complete):
+                                                episodes.jsonl, or the episodes_<part>.jsonl files of the
+                                                v3.1, second-model and home-size runs
     GET /runs/<name>/episodes?task_id=&condition=&variant=&seed=&limit=   NDJSON episode rows
 
 Exposure is limited on purpose:
@@ -31,6 +39,7 @@ exploratory; the confirmatory results remain the frozen runs.
 from __future__ import annotations
 
 import argparse
+import gc
 import ipaddress
 import json
 import os
@@ -41,7 +50,11 @@ import time
 import uuid
 from pathlib import Path
 
+from serve_planner import episode_files  # same folder; standard library only at import
+
 DEFAULT_MODELS = {"Qwen2.5-7B-Instruct": "/mnt/HDD-8T-0/evibound_yanke/models/Qwen2.5-7B-Instruct"}
+# Offered only where the folder exists (scripts/run_v3_1_model.sh reads the same path).
+OPTIONAL_MODELS = {"Qwen3-8B": "/mnt/HDD-8T-0/huggingface/models/Qwen3-8B"}
 RUNS_ROOT = Path("/mnt/HDD-8T-0/evibound_yanke/runs")
 TOKEN_FILE = Path("/mnt/HDD-8T-0/evibound_yanke/planner_token")  # shared with run_planner_server.sh
 TAILNET = ipaddress.ip_network("100.64.0.0/10")
@@ -76,7 +89,7 @@ def client_allowed(host: str) -> bool:
 
 
 class ModelPool:
-    """Lazy-loaded models; one generation at a time."""
+    """Lazy-loaded models; one model in GPU memory and one generation at a time."""
 
     def __init__(self, paths: dict[str, str]):
         self.paths, self.loaded, self.lock = paths, {}, threading.Lock()
@@ -87,6 +100,10 @@ class ModelPool:
         if name not in self.paths:
             raise KeyError(name)
         if name not in self.loaded:
+            if self.loaded:  # release the other model first: two of them do not fit one 24 GB card
+                self.loaded.clear()
+                gc.collect()
+                torch.cuda.empty_cache()
             path = self.paths[name]
             tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True, padding_side="left")
             tokenizer.pad_token = tokenizer.eos_token
@@ -101,7 +118,9 @@ class ModelPool:
         import torch
         with self.lock:
             tokenizer, model = self.get(name)
-            text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+            # enable_thinking=False: Qwen3 answers directly, as in its runs; other templates ignore it.
+            text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
+                                                 enable_thinking=False)
             batch = tokenizer([text], return_tensors="pt").to("cuda:0")
             if sampling.get("seed") is not None:
                 torch.manual_seed(int(sampling["seed"]))
@@ -161,7 +180,7 @@ def clean_messages(messages) -> list[dict]:
 def run_names() -> list[str]:
     if not RUNS_ROOT.is_dir():
         return []
-    return sorted(p.name for p in RUNS_ROOT.iterdir() if (p / "episodes.jsonl").is_file())
+    return sorted(p.name for p in RUNS_ROOT.iterdir() if p.is_dir() and episode_files(p))
 
 
 def build_app(pool: ModelPool, token: str):
@@ -215,11 +234,14 @@ def build_app(pool: ModelPool, token: str):
     def runs():
         out = []
         for name in run_names():
-            path = RUNS_ROOT / name / "episodes.jsonl"
-            with path.open() as stream:
-                count = sum(1 for _ in stream)
+            files, count = episode_files(RUNS_ROOT / name), 0
+            for path in files:
+                with path.open("rb") as stream:
+                    count += sum(1 for _ in stream)
+            modified = max(path.stat().st_mtime for path in files)
             out.append({"name": name, "episodes": count, "complete": (RUNS_ROOT / name / "COMPLETE").exists(),
-                        "modified_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(path.stat().st_mtime))})
+                        "files": len(files),
+                        "modified_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(modified))})
         return {"runs": out}
 
     @app.get("/runs/{name}/episodes")
@@ -230,15 +252,20 @@ def build_app(pool: ModelPool, token: str):
         wanted = {k: v for k, v in (("task_id", task_id), ("condition", condition), ("variant", variant),
                                     ("seed", seed)) if v is not None}
         limit, lines = min(max(limit, 1), 2000), []
-        with (RUNS_ROOT / name / "episodes.jsonl").open() as stream:
-            for line in stream:
-                if wanted:
-                    row = json.loads(line)
-                    if any(row.get(k) != v for k, v in wanted.items()):
+        for path in episode_files(RUNS_ROOT / name):
+            if len(lines) >= limit:
+                break
+            with path.open() as stream:
+                for line in stream:
+                    if not line.strip():
                         continue
-                lines.append(line.rstrip("\n"))
-                if len(lines) >= limit:
-                    break
+                    if wanted:
+                        row = json.loads(line)
+                        if any(row.get(k) != v for k, v in wanted.items()):
+                            continue
+                    lines.append(line.rstrip("\n"))
+                    if len(lines) >= limit:
+                        break
         return PlainTextResponse("\n".join(lines) + ("\n" if lines else ""), media_type="application/x-ndjson")
 
     return app
@@ -249,10 +276,12 @@ def main():
     parser.add_argument("--host", help="bind address (default: Tailscale IPv4)")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--model", action="append", metavar="NAME=PATH",
-                        help="extra or replacement model; default serves the experiment's Qwen2.5-7B-Instruct")
+                        help="extra or replacement model; default serves the experiment's Qwen2.5-7B-Instruct "
+                             "and, where its weights are present, Qwen3-8B")
     parser.add_argument("--preload", action="store_true", help="load the default model before serving")
     args = parser.parse_args()
     paths = dict(DEFAULT_MODELS)
+    paths.update({name: path for name, path in OPTIONAL_MODELS.items() if Path(path).is_dir()})
     for item in args.model or []:
         name, _, path = item.partition("=")
         if not name or not path:

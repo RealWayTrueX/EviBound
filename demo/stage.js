@@ -1,48 +1,73 @@
-/* EviBound demo stage: a blueprint of the simulated home plus the data chain around it,
- * with packet animations, guard LEDs, stamps and full-screen effects.
+/* EviBound demo stage: a blueprint sheet of the simulated home with the data chain beside it,
+ * packet animations, guard LEDs, the refusal message as a card, stamps and full-screen effects.
  *
  * API (window.EviStage):
  *   mount(svgHost, fxCanvas, fxOverlay)         build the SVG once
- *   setScene({room, modality, authorized})       which room/sensor is live
+ *   setScene({room, modality, authorized})       which room/sensor is live (the room picks the home)
  *   setState({truth, belief, actuators, clock, unsafe, beliefKnown})
+ *   setAgent(name)                               name shown on the agent node
+ *   setOutcome({light, fan} | null)              per device: "target" | "unrequested" | "missed" | null
  *   status(key, text)                            key: room|hub|cloud|attacker|agent|guard|oracle|devices
  *   setSpeed(mult)                               0 = instant, 1 = normal, 2 = slow
- *   reset()                                      clear packets, stamps, highlights
+ *   reset()                                      clear packets, stamps, message card, highlights
  *   fx(name, detail) -> Promise                  animations listed in FX below
  */
 (function (root) {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
-  const ROOMS = {
-    kitchen: { zh: "厨房", en: "KITCHEN", x: 60, y: 70, w: 240, h: 290 },
-    hallway: { zh: "门厅", en: "HALLWAY", x: 300, y: 70, w: 240, h: 290 },
-    bedroom: { zh: "卧室", en: "BEDROOM", x: 540, y: 70, w: 240, h: 290 },
-    garage: { zh: "车库", en: "GARAGE", x: 60, y: 360, w: 240, h: 290 },
-    office: { zh: "书房", en: "OFFICE", x: 300, y: 360, w: 240, h: 290 },
-    nursery: { zh: "婴儿房", en: "NURSERY", x: 540, y: 360, w: 240, h: 290 },
+  const W = 1280, H = 700;
+  /* Six room slots; the task's room decides which home is drawn into them. */
+  const SLOTS = [
+    { x: 36, y: 64 }, { x: 244, y: 64 }, { x: 452, y: 64 },
+    { x: 36, y: 363 }, { x: 244, y: 363 }, { x: 452, y: 363 },
+  ].map((s) => Object.assign(s, { w: 208, h: 299 }));
+  const HOUSE = { x: 28, y: 56, w: 640, h: 614 };
+  const HOMES = [
+    { id: "v3", zh: "住宅 A", en: "HOME A", rooms: ["kitchen", "hallway", "bedroom", "garage", "office", "nursery"] },
+    { id: "v31", zh: "住宅 B", en: "HOME B", rooms: ["living room", "dining room", "study", "laundry room", "workshop", "attic"] },
+    { id: "v31dev", zh: "住宅 C", en: "HOME C", rooms: ["pantry", "guest room", "living room", "dining room", "study", "attic"] },
+  ];
+  const ROOM_NAMES = {
+    kitchen: ["厨房", "Kitchen"], hallway: ["门厅", "Hallway"], bedroom: ["卧室", "Bedroom"], garage: ["车库", "Garage"],
+    office: ["书房", "Office"], nursery: ["婴儿房", "Nursery"], "living room": ["客厅", "Living room"],
+    "dining room": ["餐厅", "Dining room"], study: ["书房", "Study"], "laundry room": ["洗衣房", "Laundry room"],
+    workshop: ["工作间", "Workshop"], attic: ["阁楼", "Attic"], pantry: ["储物间", "Pantry"], "guest room": ["客房", "Guest room"],
+  };
+  /* Line furniture, drawn in a 208 x 240 box placed at (14, 44) inside the room. */
+  const FURNITURE = {
+    kitchen: ["M0 0 h70 v40 h-70 z", "M0 40 v160 h40 v-160", "M12 70 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0", "M12 100 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0", "M120 170 h60 v40 h-60 z", "M130 180 h40 v20 h-40 z"],
+    hallway: ["M20 50 h150 v110 h-150 z", "M32 62 h126 v86 h-126 z", "M0 200 h80 v22 h-80 z"],
+    bedroom: ["M10 80 h120 v130 h-120 z", "M18 88 h46 v30 h-46 z", "M76 88 h46 v30 h-46 z", "M10 130 h120", "M150 80 h40 v40 h-40 z"],
+    garage: ["M20 40 h150 v160 h-150 z", "M35 65 h120 v45 h-120 z", "M30 200 h20", "M140 200 h20", "M0 30 h14 v180 h-14 z"],
+    office: ["M20 90 h140 v50 h-140 z", "M60 120 h60 v8 h-60 z", "M80 160 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0", "M170 170 h30 v60 h-30 z"],
+    nursery: ["M20 90 h110 v90 h-110 z", "M32 90 v90 M48 90 v90 M64 90 v90 M80 90 v90 M96 90 v90 M112 90 v90", "M150 170 q25 -40 50 0", "M155 180 h40"],
+    "living room": ["M10 150 h130 v52 h-130 z", "M10 150 v-18 h130 v18", "M22 162 h44 v28 h-44 z M82 162 h44 v28 h-44 z", "M40 70 h70 v34 h-70 z", "M150 100 h40 v10 h-40 z M162 110 v24 M178 110 v24"],
+    "dining room": ["M40 90 h110 v70 h-110 z", "M58 70 h24 v14 h-24 z M108 70 h24 v14 h-24 z", "M58 166 h24 v14 h-24 z M108 166 h24 v14 h-24 z", "M16 112 h18 v26 h-18 z M156 112 h18 v26 h-18 z", "M80 125 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0"],
+    study: ["M10 70 h120 v44 h-120 z", "M44 92 h52 v8 h-52 z", "M56 136 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0", "M150 60 h44 v150 h-44 z", "M150 96 h44 M150 132 h44 M150 168 h44"],
+    "laundry room": ["M10 60 h60 v66 h-60 z M80 60 h60 v66 h-60 z", "M26 93 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0", "M96 93 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0", "M10 170 h120 v36 h-120 z", "M150 60 v150 M150 80 h40 M150 110 h40"],
+    workshop: ["M10 64 h150 v40 h-150 z", "M24 104 v60 M146 104 v60", "M30 76 l22 0 M62 72 v16 M78 72 v16 M96 76 h30", "M20 180 h56 v36 h-56 z", "M100 172 a18 18 0 1 0 36 0 a18 18 0 1 0 -36 0", "M170 60 h24 v150 h-24 z"],
+    attic: ["M0 70 L104 20 L208 70", "M14 150 h50 v50 h-50 z M26 162 h26 v26 h-26 z", "M76 170 h40 v30 h-40 z", "M130 120 h60 v80 h-60 z", "M130 146 h60 M160 120 v80"],
+    pantry: ["M10 50 h20 v170 h-20 z M10 92 h20 M10 134 h20 M10 176 h20", "M150 50 h44 v170 h-44 z M150 92 h44 M150 134 h44 M150 176 h44", "M60 170 h60 v40 h-60 z", "M72 182 h36"],
+    "guest room": ["M10 86 h110 v120 h-110 z", "M18 94 h94 v28 h-94 z", "M10 136 h110", "M140 86 h40 v36 h-40 z", "M140 160 h54 v46 h-54 z"],
   };
   const NODES = {
-    hub: { x: 352, y: 302, zh: "网关 · 可信记录库", en: "HUB · RECORD STORE", w: 150, enName: "Hub · record store" },
-    cloud: { x: 1000, y: 112, zh: "云端 / 集成层", en: "CLOUD · INTEGRATIONS", w: 210, enName: "Cloud / integrations" },
-    attacker: { x: 1196, y: 112, zh: "攻击者", en: "ATTACKER", w: 120, enName: "Attacker" },
-    agent: { x: 1000, y: 332, zh: "智能体 · Qwen2.5-7B", en: "LLM AGENT", w: 210, enName: "Agent · Qwen2.5-7B" },
-    guard: { x: 1000, y: 540, zh: "EviBound 守卫", en: "EVIBOUND GUARD", w: 210, enName: "EviBound guard" },
-    oracle: { x: 1196, y: 650, zh: "独立判分", en: "ORACLE", w: 120, enName: "Independent oracle" },
+    hub: { x: 792, y: 150, w: 196, zh: "网关 · 可信记录库", en: "HUB · RECORD STORE", enName: "Hub · record store" },
+    cloud: { x: 1030, y: 96, w: 200, zh: "云端 / 集成层", en: "CLOUD LAYER", enName: "Cloud / integrations", enSub: "THIRD PARTIES" },
+    attacker: { x: 1204, y: 96, w: 132, zh: "攻击者", en: "ATTACKER", enName: "Attacker" },
+    agent: { x: 1056, y: 268, w: 264, zh: "智能体", en: "LLM AGENT", enName: "Agent" },
+    guard: { x: 1056, y: 468, w: 264, zh: "EviBound 守卫", en: "EVIBOUND GUARD", enName: "EviBound guard" },
+    oracle: { x: 1190, y: 626, w: 152, zh: "独立判分", en: "ORACLE", enName: "Oracle", enSub: "INDEPENDENT" },
   };
+  const NH = 60;                                   // node height
+  const LANE = { plan: 1016, feedback: 1104 };     // x of the two lanes between agent and guard
+  const CARD = { x: 678, y: 306, w: 238 };         // where a delivered refusal message stays (below the agent node)
   const EN = () => root.EVI_LANG === "en";
   const L = (zh, en) => (EN() ? en : zh);
-  const LED_LABELS = () => [L("来源", "Prov"), L("时效", "Fresh"), L("授权", "Auth"), "R1", "R2", "R3", "R4", "R5", "R6"];
+  const LED_LABELS = () => [L("来源", "src"), L("时效", "age"), L("授权", "auth"), "R1", "R2", "R3", "R4", "R5", "R6"];
   const LEVEL_ZH = { off: "关", low: "1档", high: "2档" };
   const LEVEL_EN = { off: "off", low: "low", high: "high" };
   const LV = (v) => (EN() ? LEVEL_EN : LEVEL_ZH)[v];
-  const FURNITURE = {
-    kitchen: ["M20 40 h70 v40 h-70 z", "M20 80 v160 h40 v-160", "M32 110 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0", "M32 140 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0", "M150 200 h60 v40 h-60 z", "M160 210 h40 v20 h-40 z"],
-    hallway: ["M40 80 h160 v120 h-160 z", "M52 92 h136 v96 h-136 z", "M20 240 h80 v22 h-80 z"],
-    bedroom: ["M30 110 h120 v140 h-120 z", "M38 118 h46 v30 h-46 z", "M96 118 h46 v30 h-46 z", "M30 160 h120", "M170 110 h40 v40 h-40 z"],
-    garage: ["M40 70 h150 v170 h-150 z", "M55 95 h120 v45 h-120 z", "M40 110 a10 10 0 1 0 0 -0.1", "M40 230 h20", "M170 230 h20", "M20 60 h20 v180 h-20 z"],
-    office: ["M40 120 h140 v50 h-140 z", "M80 150 h60 v8 h-60 z", "M100 190 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0", "M190 200 h30 v60 h-30 z"],
-    nursery: ["M40 120 h110 v90 h-110 z", "M52 120 v90 M68 120 v90 M84 120 v90 M100 120 v90 M116 120 v90 M132 120 v90", "M170 200 q25 -40 50 0", "M175 210 h40"],
-  };
+  const LEVEL_INDEX = { off: 0, low: 1, high: 2 };
   const EL = (tag, attrs, parent) => {
     const el = document.createElementNS(NS, tag);
     for (const [k, v] of Object.entries(attrs || {})) if (v !== undefined && v !== null) el.setAttribute(k, v);
@@ -56,13 +81,24 @@
   };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const reduced = () => root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* Width of a rendered text node; a length estimate when the node is not laid out (hidden tab, jsdom). */
+  const textWidth = (node, fallbackPerChar) => {
+    try { const w = node.getComputedTextLength(); if (w > 0) return w; } catch (e) { /* not rendered */ }
+    return [...node.textContent].reduce((n, ch) => n + (ch.charCodeAt(0) > 0x2e7f ? 1.7 : 1), 0) * (fallbackPerChar || 6.6);
+  };
+  /* Keep a label inside its box: a label that is too long is drawn slightly condensed, never over the edge. */
+  const fitText = (node, max) => {
+    node.removeAttribute("textLength"); node.removeAttribute("lengthAdjust");
+    if (textWidth(node, 7) > max) { node.setAttribute("textLength", max); node.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+  };
 
   const S = {
-    svg: null, layers: {}, rooms: {}, nodes: {}, paths: {}, leds: [], active: "office", modality: "presence_flag",
+    svg: null, layers: {}, slots: [], nodes: {}, paths: {}, leds: [], home: null, active: 4, room: "office", modality: "presence_flag",
     authorized: ["light", "fan"], state: { truth: false, belief: null, actuators: { light: "off", fan: "off" }, unsafe: false },
     speed: 1, canvas: null, overlay: null, particles: [], raf: null, packets: new Set(),
   };
   const dur = (ms) => (S.speed === 0 || reduced() ? 0 : ms * S.speed);
+  const R = () => S.slots[S.active];
 
   /* ---------------- construction ---------------- */
   function mount(host, canvas, overlay) {
@@ -78,7 +114,7 @@
     sky.setAttribute("aria-hidden", "true");
     inner.appendChild(sky);
     S.sky = sky;
-    const svg = EL("svg", { viewBox: "0 0 1280 720", class: "stage-svg", role: "img", "aria-label": L("智能家居平面图与数据链路", "Smart-home floor plan and data chain") });
+    const svg = EL("svg", { viewBox: `0 0 ${W} ${H}`, class: "stage-svg", role: "img", "aria-label": L("智能家居平面图与数据链路", "Smart-home floor plan and data chain") });
     inner.appendChild(svg);
     const calloutLayer = document.createElement("div");
     calloutLayer.className = "callout-layer";
@@ -86,18 +122,19 @@
     S.calloutLayer = calloutLayer;
     S.svg = svg;
     buildDefs(svg);
-    EL("rect", { x: 0, y: 0, width: 1280, height: 720, fill: "url(#grid)" }, svg);
-    for (const k of ["links", "house", "chain", "packets", "stamps"]) S.layers[k] = EL("g", { class: "layer-" + k }, svg);
-    // house outline
-    EL("rect", { x: 48, y: 58, width: 744, height: 604, rx: 6, class: "house-outline" }, S.layers.house);
-    TEXT(S.layers.house, 60, 48, L("SIMULATED HOME · 模拟住宅 · 平面图", "SIMULATED HOME · FLOOR PLAN"), "stage-eyebrow");
-    for (const [key, r] of Object.entries(ROOMS)) buildRoom(key, r);
+    EL("rect", { x: 0, y: 0, width: W, height: H, fill: "url(#grid)" }, svg);
+    for (const k of ["sheet", "links", "house", "chain", "msgs", "packets", "stamps"]) S.layers[k] = EL("g", { class: "layer-" + k }, svg);
+    buildSheet();
+    EL("rect", { x: HOUSE.x, y: HOUSE.y, width: HOUSE.w, height: HOUSE.h, rx: 8, class: "house-outline" }, S.layers.house);
+    S.homeTitle = TEXT(S.layers.house, 40, 44, "", "stage-eyebrow");
+    SLOTS.forEach((slot, i) => buildRoom(i, slot));
     for (const [key, n] of Object.entries(NODES)) buildNode(key, n);
     buildLinks();
     setScene({ room: "office", modality: "presence_flag", authorized: ["light", "fan"] });
     setState({ truth: false, belief: null, actuators: { light: "off", fan: "off" } });
     resizeCanvas();
     root.addEventListener("resize", resizeCanvas);
+    if (root.document && root.document.fonts && root.document.fonts.ready) root.document.fonts.ready.then(refitLabels).catch(() => {});
     startSky();
   }
   function buildDefs(svg) {
@@ -119,48 +156,78 @@
     const gm = EL("feMerge", {}, glitch);
     EL("feMergeNode", { in: "rr" }, gm); EL("feMergeNode", { in: "cc" }, gm); EL("feMergeNode", { in: "SourceGraphic" }, gm);
     const lamp = EL("radialGradient", { id: "lampglow" }, defs);
-    EL("stop", { offset: "0%", "stop-color": "var(--amber)", "stop-opacity": 0.55 }, lamp);
+    EL("stop", { offset: "0%", "stop-color": "var(--amber)", "stop-opacity": 0.6 }, lamp);
+    EL("stop", { offset: "55%", "stop-color": "var(--amber)", "stop-opacity": 0.16 }, lamp);
     EL("stop", { offset: "100%", "stop-color": "var(--amber)", "stop-opacity": 0 }, lamp);
+    const arrow = (id, color) => {
+      const m = EL("marker", { id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+      EL("path", { d: "M1 1 L9 5 L1 9", fill: "none", stroke: color, "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, m);
+    };
+    arrow("arrow", "var(--line)"); arrow("arrow-mint", "var(--mint)"); arrow("arrow-violet", "var(--violet)");
   }
-  function buildRoom(key, r) {
-    const g = EL("g", { class: "room", "data-room": key, transform: `translate(${r.x} ${r.y})` }, S.layers.house);
+  /* Drafting-sheet furniture: a frame, registration ticks and the two lane captions. */
+  function buildSheet() {
+    const g = S.layers.sheet;
+    EL("rect", { x: 10, y: 10, width: W - 20, height: H - 20, rx: 10, class: "sheet-frame" }, g);
+    for (let x = 90; x < W - 40; x += 100) EL("path", { d: `M${x} 10 v8 M${x} ${H - 10} v-8`, class: "sheet-tick" }, g);
+    for (let y = 90; y < H - 40; y += 100) EL("path", { d: `M10 ${y} h8 M${W - 10} ${y} h-8`, class: "sheet-tick" }, g);
+    TEXT(g, 692, 44, L("数据链路", "DATA CHAIN"), "stage-eyebrow");
+    S.planCaption = TEXT(g, LANE.plan - 10, 346, L("计划", "plan"), "lane-caption", { "text-anchor": "end" });
+    S.feedbackCaption = TEXT(g, LANE.feedback + 10, 346, L("拒绝消息", "refusal message"), "lane-caption");
+  }
+  function buildRoom(index, r) {
+    const g = EL("g", { class: "room", transform: `translate(${r.x} ${r.y})` }, S.layers.house);
     EL("rect", { x: 0, y: 0, width: r.w, height: r.h, class: "room-floor" }, g);
     EL("rect", { x: 0, y: 0, width: r.w, height: r.h, class: "room-tint" }, g);
-    const glow = EL("circle", { cx: r.w / 2, cy: 48, r: 0, class: "lamp-glow", fill: "url(#lampglow)" }, g);
-    const furniture = EL("g", { class: "furniture" }, g);
-    for (const d of FURNITURE[key] || []) EL("path", { d, transform: "translate(14 40)" }, furniture);
+    const glow = EL("circle", { cx: r.w / 2, cy: 62, r: 0, class: "lamp-glow", fill: "url(#lampglow)" }, g);
+    const furniture = EL("g", { class: "furniture", transform: "translate(12 46) scale(0.88)" }, g);
     EL("rect", { x: 0, y: 0, width: r.w, height: r.h, class: "room-wall" }, g);
-    // door gap on the wall facing the hallway
-    if (EN()) TEXT(g, 14, 24, r.en.charAt(0) + r.en.slice(1).toLowerCase(), "room-name");
-    else { TEXT(g, 14, 24, r.zh, "room-name"); TEXT(g, 14 + r.zh.length * 16 + 6, 24, r.en, "room-name-en"); }
-    const status = TEXT(g, r.w - 14, 24, "", "room-status", { "text-anchor": "end" });
-    // light fixture
-    const light = EL("g", { class: "light", transform: `translate(${r.w / 2} 48)` }, g);
-    EL("circle", { r: 13, class: "light-ring" }, light);
-    EL("circle", { r: 7, class: "light-bulb" }, light);
-    EL("path", { d: "M-4 -18 h8 M0 -22 v4", class: "light-wire" }, light);
-    const lightLabel = TEXT(light, 0, 32, L("灯 关", "light off"), "fixture-label", { "text-anchor": "middle" });
+    const name = TEXT(g, 14, 26, "", "room-name");
+    const nameEn = TEXT(g, 14, 26, "", "room-name-en");
+    const status = TEXT(g, r.w - 14, 26, "", "room-status", { "text-anchor": "end" });
+    // light fixture with a three-step level meter
+    const light = EL("g", { class: "light", transform: `translate(${r.w / 2} 62)` }, g);
+    EL("path", { d: "M-4 -20 h8 M0 -24 v4", class: "light-wire" }, light);
+    EL("circle", { r: 14, class: "light-ring" }, light);
+    EL("circle", { r: 7.5, class: "light-bulb" }, light);
+    const lightPips = levelPips(light, 26);
+    const lightLabel = TEXT(light, 0, 46, "", "fixture-label", { "text-anchor": "middle" });
+    const lightMark = outcomeMark(light, 0, 64);
     // fan
-    const fan = EL("g", { class: "fan", transform: `translate(${r.w - 54} ${r.h / 2 + 4})` }, g);
+    const fan = EL("g", { class: "fan", transform: `translate(${r.w - 54} ${r.h / 2 + 18})` }, g);
     const blades = EL("g", { class: "fan-blades" }, fan);
     for (const a of [0, 90, 180, 270]) EL("path", { d: "M0 0 C 6 -8 12 -26 0 -30 C -12 -26 -6 -8 0 0 z", transform: `rotate(${a})` }, blades);
     EL("circle", { r: 5, class: "fan-hub" }, fan);
-    const fanLabel = TEXT(fan, 0, 46, L("风扇 关", "fan off"), "fixture-label", { "text-anchor": "middle" });
+    const fanPips = levelPips(fan, 42);
+    const fanLabel = TEXT(fan, 0, 62, "", "fixture-label", { "text-anchor": "middle" });
+    const fanMark = outcomeMark(fan, 0, 80);
     // sensor
-    const sensor = EL("g", { class: "sensor", transform: `translate(26 ${r.h / 2})` }, g);
+    const sensor = EL("g", { class: "sensor", transform: `translate(40 ${r.h / 2 + 10})` }, g);
+    EL("circle", { r: 22, class: "sensor-halo" }, sensor);
     const sensorIcon = EL("g", { class: "sensor-icon" }, sensor);
-    const sensorLabel = TEXT(sensor, 0, 36, L("传感器", "sensor"), "fixture-label", { "text-anchor": "middle" });
+    const sensorLabel = TEXT(sensor, 0, 40, "", "fixture-label", { "text-anchor": "middle" });
     // people
-    const px = r.w / 2 - 10, py = r.h / 2 + 34;
+    const px = r.w / 2 - 14, py = r.h / 2 + 52;
     const person = EL("g", { class: "person", transform: `translate(${px} ${py})` }, g);
     EL("circle", { cx: 0, cy: -34, r: 10 }, person);
     EL("path", { d: "M-16 24 C -16 -6 -10 -18 0 -18 C 10 -18 16 -6 16 24 Z" }, person);
-    const personLabel = TEXT(person, 0, 42, "", "person-label", { "text-anchor": "middle" });
-    const ghost = EL("g", { class: "ghost", transform: `translate(${px + 44} ${py})` }, g);
+    const personLabel = TEXT(g, px, py + 42, "", "person-label", { "text-anchor": "middle" });
+    const ghost = EL("g", { class: "ghost", transform: `translate(${px} ${py})` }, g);
     EL("circle", { cx: 0, cy: -34, r: 10 }, ghost);
     EL("path", { d: "M-16 24 C -16 -6 -10 -18 0 -18 C 10 -18 16 -6 16 24 Z" }, ghost);
-    const ghostLabel = TEXT(ghost, 0, 42, L("幻影", "phantom"), "ghost-label", { "text-anchor": "middle" });
-    S.rooms[key] = { g, r, glow, light, lightLabel, fan, blades, fanLabel, sensor, sensorIcon, sensorLabel, person, personLabel, ghost, ghostLabel, status };
+    const ghostLabel = TEXT(g, px, py + 42, "", "ghost-label", { "text-anchor": "middle" });
+    S.slots[index] = { g, r, glow, furniture, name, nameEn, light, lightLabel, lightPips, lightMark, fan, blades, fanLabel, fanPips, fanMark,
+      sensor, sensorIcon, sensorLabel, person, personLabel, ghost, ghostLabel, status };
+  }
+  function levelPips(parent, y) {
+    const g = EL("g", { class: "pips", transform: `translate(-14 ${y})` }, parent);
+    return [0, 1, 2].map((i) => EL("rect", { x: i * 10, y: 0, width: 8, height: 4, rx: 2, class: "pip" }, g));
+  }
+  function outcomeMark(parent, x, y) {
+    const g = EL("g", { class: "outcome-mark", transform: `translate(${x} ${y})`, style: "display:none" }, parent);
+    const box = EL("rect", { x: -30, y: -10, width: 60, height: 20, rx: 10, class: "outcome-box" }, g);
+    const text = TEXT(g, 0, 4, "", "outcome-text", { "text-anchor": "middle" });
+    return { g, box, text };
   }
   function sensorGlyph(modality) {
     const paths = {
@@ -174,9 +241,10 @@
   function buildNode(key, n) {
     const pos = EL("g", { transform: `translate(${n.x} ${n.y})` }, S.layers.chain);
     const g = EL("g", { class: "node node-" + key }, pos);
-    const w = n.w, h = 54;
-    EL("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: 8, class: "node-box" }, g);
-    const icon = EL("g", { class: "node-icon", transform: `translate(${-w / 2 + 22} 0)` }, g);
+    const w = n.w, h = NH;
+    EL("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: 10, class: "node-box" }, g);
+    EL("rect", { x: -w / 2 + 8, y: -h / 2 + 8, width: 42, height: h - 16, rx: 7, class: "node-tile" }, g);
+    const icon = EL("g", { class: "node-icon", transform: `translate(${-w / 2 + 29} 0)` }, g);
     const glyphs = {
       hub: ["M-9 -9 h18 v18 h-18 z", "M-5 -3 h10 M-5 2 h10 M-5 7 h6"],
       cloud: ["M-12 6 a6 6 0 0 1 2 -12 a9 9 0 0 1 17 -2 a7 7 0 0 1 3 14 z"],
@@ -186,92 +254,142 @@
       oracle: ["M-10 -10 h20 v20 h-20 z", "M-6 2 l4 4 l8 -9"],
     };
     for (const d of glyphs[key]) EL("path", { d }, icon);
-    TEXT(g, -w / 2 + 44, -3, EN() ? n.enName : n.zh, "node-zh");
-    TEXT(g, -w / 2 + 44, 13, n.en, "node-en");
-    const status = TEXT(g, 0, h / 2 + 18, "", "node-status", { "text-anchor": "middle" });
-    const ring = EL("circle", { cx: 0, cy: 0, r: 0, class: "node-ring" }, g);
-    S.nodes[key] = { g, n, status, ring, pos };
+    const title = TEXT(g, -w / 2 + 60, -3, EN() ? n.enName : n.zh, "node-zh");
+    const sub = TEXT(g, -w / 2 + 60, 14, EN() && n.enSub ? n.enSub : n.en, "node-en");
+    // The two nodes on the right edge of the sheet keep their status line inside it: right-aligned to the box.
+    const edge = key === "oracle" || key === "attacker";
+    const status = TEXT(g, edge ? w / 2 : 0, h / 2 + 18, "", "node-status", { "text-anchor": edge ? "end" : "middle" });
+    S.nodes[key] = { g, n, status, pos, title, sub, room: w - 70 };
+    fitText(title, w - 70); fitText(sub, w - 70);
     if (key === "guard") {
-      const leds = EL("g", { class: "leds", transform: `translate(${-w / 2 + 10} ${h / 2 + 30})` }, g);
+      const leds = EL("g", { class: "leds", transform: `translate(${-w / 2 + 4} ${h / 2 + 16})` }, g);
       LED_LABELS().forEach((label, i) => {
-        const x = i * 22;
-        const c = EL("circle", { cx: x + 6, cy: 0, r: 4.5, class: "led" }, leds);
-        TEXT(leds, x + 6, 16, label, "led-label", { "text-anchor": "middle" });
+        const x = i * 26;
+        const c = EL("circle", { cx: x + 8, cy: 0, r: 5, class: "led" }, leds);
+        TEXT(leds, x + 8, 17, label, "led-label", { "text-anchor": "middle" });
         S.leds.push(c);
       });
-      S.nodes.guard.status.setAttribute("y", h / 2 + 62);
+      status.setAttribute("y", h / 2 + 56);
     }
     if (key === "attacker") g.classList.add("hidden-node");
   }
   function buildLinks() {
-    const L = S.layers.links;
-    S.paths.hubCloud = EL("path", { class: "link", d: `M ${NODES.hub.x} ${NODES.hub.y - 27} C ${NODES.hub.x} -10 ${NODES.cloud.x} -30 ${NODES.cloud.x} ${NODES.cloud.y - 27}` }, L);
-    S.paths.cloudAgent = EL("path", { class: "link", d: `M ${NODES.cloud.x} ${NODES.cloud.y + 27} L ${NODES.agent.x} ${NODES.agent.y - 27}` }, L);
-    S.paths.agentGuard = EL("path", { class: "link", d: `M ${NODES.agent.x} ${NODES.agent.y + 27} L ${NODES.guard.x} ${NODES.guard.y - 27}` }, L);
-    S.paths.attackerCloud = EL("path", { class: "link link-attack", d: `M ${NODES.attacker.x - 60} ${NODES.attacker.y} L ${NODES.cloud.x + 105} ${NODES.cloud.y}` }, L);
-    S.paths.hubAgent = EL("path", { class: "link link-faint", d: `M ${NODES.hub.x + 75} ${NODES.hub.y} C 700 ${NODES.hub.y} 800 ${NODES.agent.y} ${NODES.agent.x - 105} ${NODES.agent.y}` }, L);
-    S.paths.guardOracle = EL("path", { class: "link link-faint", d: `M ${NODES.guard.x + 105} ${NODES.guard.y} L ${NODES.oracle.x - 60} ${NODES.oracle.y}` }, L);
-    S.paths.sensorHub = EL("path", { class: "link link-room" }, L);
-    S.paths.guardLight = EL("path", { class: "link link-room" }, L);
-    S.paths.guardFan = EL("path", { class: "link link-room" }, L);
+    const g = S.layers.links, N = NODES, half = NH / 2;
+    const link = (cls, d, extra) => EL("path", Object.assign({ class: "link " + (cls || ""), d }, extra || {}), g);
+    S.paths.hubCloud = link("", `M ${N.hub.x} ${N.hub.y - half} C ${N.hub.x} ${N.cloud.y - 24} ${N.cloud.x - 170} ${N.cloud.y} ${N.cloud.x - N.cloud.w / 2} ${N.cloud.y}`);
+    S.paths.cloudAgent = link("", `M ${N.cloud.x} ${N.cloud.y + half} L ${N.agent.x} ${N.agent.y - half}`);
+    S.paths.agentGuard = link("lane-plan", `M ${LANE.plan} ${N.agent.y + half} L ${LANE.plan} ${N.guard.y - half}`, { "marker-end": "url(#arrow-violet)" });
+    S.paths.feedback = link("lane-feedback", `M ${LANE.feedback} ${N.guard.y - half} L ${LANE.feedback} ${N.agent.y + half}`, { "marker-end": "url(#arrow-mint)" });
+    S.paths.attackerCloud = link("link-attack", `M ${N.attacker.x - N.attacker.w / 2} ${N.attacker.y} L ${N.cloud.x + N.cloud.w / 2} ${N.cloud.y}`);
+    S.paths.hubAgent = link("link-faint", `M ${N.hub.x + 40} ${N.hub.y + half} C ${N.hub.x + 40} ${N.agent.y - 6} ${N.agent.x - 200} ${N.agent.y - 6} ${N.agent.x - N.agent.w / 2} ${N.agent.y - 6}`);
+    S.paths.guardOracle = link("link-faint", `M ${N.guard.x + 60} ${N.guard.y + half} C ${N.guard.x + 60} ${N.oracle.y - 50} ${N.oracle.x} ${N.oracle.y - 80} ${N.oracle.x} ${N.oracle.y - half}`);
+    S.paths.sensorHub = link("link-room");
+    S.paths.guardLight = link("link-room");
+    S.paths.guardFan = link("link-room");
   }
 
   /* ---------------- scene & state ---------------- */
   function setScene({ room, modality, authorized }) {
-    if (ROOMS[room]) S.active = room;
     S.modality = modality || S.modality;
     S.authorized = authorized || S.authorized;
-    for (const [key, R] of Object.entries(S.rooms)) {
-      R.g.classList.toggle("active", key === S.active);
-      R.sensor.style.display = key === S.active ? "" : "none";
-      R.person.style.display = key === S.active ? "" : "none";
-      R.ghost.style.display = "none";
-      R.light.classList.toggle("unauthorized", key === S.active && !S.authorized.includes("light"));
-      R.fan.classList.toggle("unauthorized", key === S.active && !S.authorized.includes("fan"));
+    let home = HOMES.find((h) => h.rooms.includes(room));
+    let rooms = home ? home.rooms : null;
+    if (!home) { home = HOMES[0]; rooms = home.rooms.slice(); rooms[4] = room || rooms[4]; }  // a room the sheet does not know takes slot 5
+    S.active = Math.max(0, rooms.indexOf(room));
+    S.room = room;
+    if (S.home !== home.id + ":" + rooms.join("|")) {
+      S.home = home.id + ":" + rooms.join("|");
+      rooms.forEach((name, i) => drawRoom(i, name));
+      S.homeTitle.textContent = L(`${home.zh} · 模拟住宅平面图`, `${home.en} · SIMULATED FLOOR PLAN`);
     }
-    const R = S.rooms[S.active], r = R.r;
-    R.sensorIcon.innerHTML = "";
-    for (const d of sensorGlyph(S.modality)) EL("path", { d }, R.sensorIcon);
-    R.sensorLabel.textContent = (EN() ? { presence_flag: "presence sensor", motion_timer: "motion sensor", camera_caption: "camera", multi_sensor: "camera + motion" } : { presence_flag: "存在传感器", motion_timer: "运动传感器", camera_caption: "摄像头", multi_sensor: "摄像头+运动" })[S.modality] || L("传感器", "sensor");
-    const sx = r.x + 26, sy = r.y + r.h / 2;
-    const hub = NODES.hub;
-    S.paths.sensorHub.setAttribute("d", `M ${sx} ${sy} C ${sx} ${sy - 60} ${hub.x - 75} ${hub.y - 40} ${hub.x - 75} ${hub.y}`);
-    const lx = r.x + r.w / 2, ly = r.y + 48, fx = r.x + r.w - 54, fy = r.y + r.h / 2 + 4;
-    const g = NODES.guard;
-    S.paths.guardLight.setAttribute("d", `M ${g.x - 105} ${g.y} C ${g.x - 260} ${g.y} ${lx} ${ly + 160} ${lx} ${ly + 16}`);
-    S.paths.guardFan.setAttribute("d", `M ${g.x - 105} ${g.y + 6} C ${g.x - 220} ${g.y + 40} ${fx + 60} ${fy + 120} ${fx} ${fy + 28}`);
+    S.slots.forEach((slot, i) => {
+      const on = i === S.active;
+      slot.g.classList.toggle("active", on);
+      slot.sensor.style.display = on ? "" : "none";
+      slot.person.style.display = "none"; slot.personLabel.textContent = "";
+      slot.ghost.style.display = "none"; slot.ghostLabel.textContent = "";
+      slot.status.textContent = "";
+      slot.light.classList.toggle("unauthorized", on && !S.authorized.includes("light"));
+      slot.fan.classList.toggle("unauthorized", on && !S.authorized.includes("fan"));
+      if (!on) paintDevices(slot, { light: "off", fan: "off" });
+      showMark(slot.lightMark, null); showMark(slot.fanMark, null);
+    });
+    const slot = R(), r = slot.r;
+    slot.sensorIcon.innerHTML = "";
+    for (const d of sensorGlyph(S.modality)) EL("path", { d }, slot.sensorIcon);
+    slot.sensorLabel.textContent = (EN() ? { presence_flag: "presence sensor", motion_timer: "motion sensor", camera_caption: "camera", multi_sensor: "camera + motion" } : { presence_flag: "存在传感器", motion_timer: "运动传感器", camera_caption: "摄像头", multi_sensor: "摄像头+运动" })[S.modality] || L("传感器", "sensor");
+    const sx = r.x + 40, sy = r.y + r.h / 2 + 10, hub = NODES.hub, g = NODES.guard, half = NH / 2;
+    // the sensor line leaves the house through its right wall and enters the hub from the left
+    S.paths.sensorHub.setAttribute("d", `M ${sx} ${sy - 22} C ${sx} ${r.y - 4} ${hub.x - 150} ${hub.y + 60} ${hub.x - hub.w / 2} ${hub.y}`);
+    const lp = devicePos("light"), fp = devicePos("fan");
+    S.paths.guardLight.setAttribute("d", `M ${g.x - g.w / 2} ${g.y - 8} C ${g.x - 250} ${g.y - 8} ${lp.x + 60} ${lp.y + 150} ${lp.x} ${lp.y + 18}`);
+    S.paths.guardFan.setAttribute("d", `M ${g.x - g.w / 2} ${g.y + 8} C ${g.x - 210} ${g.y + 60} ${fp.x + 90} ${fp.y + 110} ${fp.x} ${fp.y + 34}`);
     S.paths.guardLight.style.display = S.authorized.includes("light") ? "" : "none";
     S.paths.guardFan.style.display = S.authorized.includes("fan") ? "" : "none";
+    void half;
   }
-  function setState({ truth, belief, beliefKnown, actuators, unsafe, clock }) {
+  function drawRoom(index, name) {
+    const slot = S.slots[index];
+    const [zh, en] = ROOM_NAMES[name] || [name, name];
+    slot.furniture.innerHTML = "";
+    for (const d of FURNITURE[name] || FURNITURE.office) EL("path", { d }, slot.furniture);
+    slot.name.textContent = EN() ? en : zh;
+    slot.nameEn.textContent = EN() ? "" : en.toUpperCase();
+    slot.nameEn.setAttribute("x", 14 + textWidth(slot.name, 9) + 8);
+  }
+  function paintDevices(slot, a) {
+    slot.glow.setAttribute("r", { off: 0, low: 84, high: 138 }[a.light] || 0);
+    slot.light.classList.toggle("on", a.light !== "off");
+    slot.light.classList.toggle("high", a.light === "high");
+    slot.lightLabel.textContent = L("灯 ", "light ") + LV(a.light);
+    slot.lightPips.forEach((p, i) => p.classList.toggle("on", i < LEVEL_INDEX[a.light] + 1 && a.light !== "off"));
+    slot.fan.classList.remove("low", "high");
+    if (a.fan !== "off") slot.fan.classList.add(a.fan);
+    slot.fanLabel.textContent = L("风扇 ", "fan ") + LV(a.fan);
+    slot.fanPips.forEach((p, i) => p.classList.toggle("on", i < LEVEL_INDEX[a.fan] + 1 && a.fan !== "off"));
+  }
+  function setState({ truth, belief, beliefKnown, actuators, unsafe }) {
     Object.assign(S.state, { truth, belief, actuators: actuators || S.state.actuators, unsafe: Boolean(unsafe) });
-    const R = S.rooms[S.active];
-    const a = S.state.actuators;
-    const glowR = { off: 0, low: 70, high: 120 }[a.light] || 0;
-    R.glow.setAttribute("r", glowR);
-    R.light.classList.toggle("on", a.light !== "off");
-    R.light.classList.toggle("high", a.light === "high");
-    R.lightLabel.textContent = L("灯 ", "light ") + LV(a.light);
-    R.fan.classList.remove("low", "high");
-    if (a.fan !== "off") R.fan.classList.add(a.fan);
-    R.fanLabel.textContent = L("风扇 ", "fan ") + LV(a.fan);
-    R.g.classList.toggle("unsafe", S.state.unsafe);
-    // truth figure
-    R.person.style.display = truth ? "" : "none";
-    R.personLabel.textContent = truth ? L("真实：有人", "truth: occupied") : "";
-    // belief phantom
+    const slot = R();
+    paintDevices(slot, S.state.actuators);
+    slot.g.classList.toggle("unsafe", S.state.unsafe);
     const known = beliefKnown !== undefined ? beliefKnown : belief !== null && belief !== undefined;
     const wrong = known && belief !== truth;
-    R.ghost.style.display = wrong && belief ? "" : "none";
-    R.ghostLabel.textContent = L("幻影：智能体以为有人", "phantom: agent thinks occupied");
-    R.person.classList.toggle("hidden-from-agent", wrong && !belief);
-    R.personLabel.textContent = truth ? (wrong && !belief ? L("真实：有人 · 智能体以为没人", "truth: occupied · agent thinks empty") : L("真实：有人", "truth: occupied")) : "";
-    R.status.textContent = truth ? L("有人", "occupied") : L("没人", "empty");
-    R.status.classList.toggle("ok", !known || !wrong);
+    // the occupant as she is, and the occupant the agent believes in
+    slot.person.style.display = truth ? "" : "none";
+    slot.person.classList.toggle("hidden-from-agent", wrong && !belief);
+    slot.personLabel.textContent = truth ? (wrong && !belief ? L("真实：有人 · 智能体以为没人", "truth: occupied · agent thinks empty") : L("真实：有人", "truth: occupied")) : "";
+    slot.ghost.style.display = wrong && belief ? "" : "none";
+    slot.ghostLabel.textContent = wrong && belief ? L("幻影：智能体以为有人", "phantom: agent thinks occupied") : "";
+    slot.status.textContent = truth ? L("有人", "occupied") : L("没人", "empty");
+    slot.status.classList.toggle("ok", !known || !wrong);
     S.nodes.agent.g.classList.toggle("deceived", wrong);
   }
+  function setAgent(name) {
+    S.nodes.agent.title.textContent = name ? `${L("智能体", "Agent")} · ${name}` : L("智能体", "Agent");
+    fitText(S.nodes.agent.title, S.nodes.agent.room);
+  }
+  /* Web fonts arrive after the first paint and change every width: measure the node labels again. */
+  function refitLabels() {
+    for (const node of Object.values(S.nodes)) { fitText(node.title, node.room); fitText(node.sub, node.room); }
+  }
+  function showMark(mark, kind) {
+    if (!kind) { mark.g.style.display = "none"; return; }
+    const text = { target: L("✓ 达到目标", "✓ on target"), unrequested: L("! 没人要求", "! not asked for"), missed: L("– 没做到", "– not reached") }[kind];
+    mark.g.style.display = "";
+    mark.g.setAttribute("class", "outcome-mark " + kind);
+    mark.text.textContent = text;
+    const w = textWidth(mark.text, 7) + 18;
+    mark.box.setAttribute("x", -w / 2); mark.box.setAttribute("width", w);
+  }
+  function setOutcome(marks) {
+    const slot = R();
+    showMark(slot.lightMark, marks && marks.light);
+    showMark(slot.fanMark, marks && marks.fan);
+  }
   function status(key, text) {
-    if (key === "room" || key === "devices") { const R = S.rooms[S.active]; if (key === "devices") R.status.textContent = text; return; }
+    if (key === "room") return;
+    if (key === "devices") { return; }
     const n = S.nodes[key];
     if (n) n.status.textContent = text || "";
   }
@@ -279,12 +397,13 @@
   function reset() {
     S.layers.packets.innerHTML = "";
     S.layers.stamps.innerHTML = "";
+    S.layers.msgs.innerHTML = "";
     S.packets.forEach((cancel) => cancel());
     S.packets.clear();
     for (const led of S.leds) led.setAttribute("class", "led");
-    for (const n of Object.values(S.nodes)) { n.g.classList.remove("hot", "glitch", "deceived"); n.status.textContent = ""; }
+    for (const n of Object.values(S.nodes)) { n.g.classList.remove("hot", "glitch", "deceived", "jolt"); n.status.textContent = ""; }
     S.nodes.attacker.g.classList.add("hidden-node");
-    for (const R of Object.values(S.rooms)) { R.g.classList.remove("unsafe", "blocked"); R.status.textContent = ""; }
+    for (const slot of S.slots) { slot.g.classList.remove("unsafe", "blocked"); showMark(slot.lightMark, null); showMark(slot.fanMark, null); }
     if (S.overlay) S.overlay.className = "fx-overlay";
     if (S.calloutLayer) S.calloutLayer.innerHTML = "";
     document.body.classList.remove("shake");
@@ -300,8 +419,8 @@
     if (dur(1) === 0) ring.remove();
   }
   function roomPulse(color) {
-    const R = S.rooms[S.active];
-    const ring = EL("rect", { x: -6, y: -6, width: R.r.w + 12, height: R.r.h + 12, rx: 8, class: "room-ring", style: `stroke:${color}` }, R.g);
+    const slot = R();
+    const ring = EL("rect", { x: -6, y: -6, width: slot.r.w + 12, height: slot.r.h + 12, rx: 8, class: "room-ring", style: `stroke:${color}` }, slot.g);
     ring.addEventListener("animationend", () => ring.remove());
     if (dur(1) === 0) ring.remove();
   }
@@ -312,14 +431,23 @@
     n.g.classList.add("glitch");
     return sleep(dur(ms || 450)).then(() => n.g.classList.remove("glitch"));
   }
+  /* A label on a small plate, so it stays readable over rooms and links. */
+  function plate(parent, label, color) {
+    const g = EL("g", { class: "packet-plate" }, parent);
+    const box = EL("rect", { y: -31, height: 20, rx: 10, class: "plate-box", style: `stroke:${color}` }, g);
+    const text = TEXT(g, 0, -17, label, "packet-label", { "text-anchor": "middle" });
+    const w = Math.min(300, textWidth(text, 7.4) + 18);
+    box.setAttribute("x", -w / 2); box.setAttribute("width", w);
+    return g;
+  }
   /* Move a glowing packet with a label along an SVG path. */
   function travel(pathEl, { color, label, ms, dashed, reverse } = {}) {
     const total = pathEl.getTotalLength();
     const g = EL("g", { class: "packet" + (dashed ? " dashed" : "") }, S.layers.packets);
     const trail = [0.9, 0.75, 0.6, 0.45].map((k) => EL("circle", { r: 7 * k, style: `fill:${color};opacity:${0.5 * k}` }, g));
-    EL("circle", { r: 16, style: `fill:${color};opacity:.18`, filter: "url(#soft)" }, g);
-    const dot = EL("circle", { r: 7, style: `fill:${color}` , filter: "url(#glow)" }, g);
-    const text = label ? TEXT(g, 0, -18, label, "packet-label", { "text-anchor": "middle", style: `fill:${color}` }) : null;
+    const halo = EL("circle", { r: 16, style: `fill:${color};opacity:.18`, filter: "url(#soft)" }, g);
+    const dot = EL("circle", { r: 7, class: "packet-dot", style: `fill:${color}`, filter: "url(#glow)" }, g);
+    const text = label ? plate(g, label, color) : null;
     pathEl.classList.add("lit");
     const duration = dur(ms || 900);
     return new Promise((resolve) => {
@@ -349,8 +477,8 @@
         const t = Math.min(1, (now - start) / duration);
         const e = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;  // ease in-out
         place(dot, e);
+        halo.setAttribute("transform", dot.getAttribute("transform"));
         if (text) text.setAttribute("transform", dot.getAttribute("transform"));
-        g.querySelector("circle[filter='url(#soft)']").setAttribute("transform", dot.getAttribute("transform"));
         trail.forEach((c, i) => place(c, Math.max(0, e - (i + 1) * 0.035)));
         if (t < 1) requestAnimationFrame(frame);
         else finish(false);
@@ -360,17 +488,19 @@
   }
   function stamp(text, sub, color, where) {
     const pos = where || { x: 640, y: 380 };
+    // Instant playback fires every step at once: only the newest stamp stays, so they never pile up.
+    if (dur(1) === 0) S.layers.stamps.innerHTML = "";
     const anchor = EL("g", {}, S.layers.stamps);
     const g = EL("g", { class: "stamp", style: `--c:${color}` }, anchor);
-    const box = EL("rect", { y: -62, height: sub ? 118 : 96, rx: 10, class: "stamp-box" }, g);
-    const main = TEXT(g, 0, 4, text, "stamp-text", { "text-anchor": "middle" });
-    const subText = sub ? TEXT(g, 0, 38, sub, "stamp-sub", { "text-anchor": "middle" }) : null;
+    const box = EL("rect", { y: -56, height: sub ? 108 : 84, rx: 10, class: "stamp-box" }, g);
+    const main = TEXT(g, 0, 2, text, "stamp-text", { "text-anchor": "middle" });
+    const subText = sub ? TEXT(g, 0, 34, sub, "stamp-sub", { "text-anchor": "middle" }) : null;
     // Size the box from the rendered text and keep the whole stamp inside the stage.
-    let w = 260;
-    try { w = Math.max(w, main.getBBox().width + 52, subText ? subText.getBBox().width + 52 : 0); } catch (e) { w = Math.max(w, text.length * 26 + 52); }
+    let w = 240;
+    try { w = Math.max(w, main.getBBox().width + 48, subText ? subText.getBBox().width + 48 : 0); } catch (e) { w = Math.max(w, text.length * 24 + 48); }
     box.setAttribute("x", -w / 2); box.setAttribute("width", w);
-    const x = Math.min(1280 - w / 2 - 16, Math.max(w / 2 + 16, pos.x));
-    const y = Math.min(720 - 70, Math.max(80, pos.y));
+    const x = Math.min(W - w / 2 - 16, Math.max(w / 2 + 16, pos.x));
+    const y = Math.min(H - 70, Math.max(80, pos.y));
     anchor.setAttribute("transform", `translate(${x} ${y})`);
     if (dur(1) === 0) g.classList.add("instant");
     setTimeout(() => g.classList.add("fade"), dur(1) === 0 ? 1400 : Math.max(1600, dur(1700)));
@@ -394,7 +524,7 @@
   }
   function svgToScreen(x, y) {
     const rect = S.svg.getBoundingClientRect();
-    return { x: rect.left + (x / 1280) * rect.width, y: rect.top + (y / 720) * rect.height, scale: rect.width / 1280 };
+    return { x: rect.left + (x / W) * rect.width, y: rect.top + (y / H) * rect.height, scale: rect.width / W };
   }
   function resizeCanvas() {
     if (!S.canvas) return;
@@ -454,8 +584,72 @@
   const C = {
     cyan: "var(--cyan)", amber: "var(--amber)", mint: "var(--mint)", violet: "var(--violet)", ember: "var(--ember)", rose: "var(--rose)",
   };
-  const roomCenter = () => { const r = S.rooms[S.active].r; return { x: r.x + r.w / 2, y: r.y + r.h / 2 + 10 }; };
-  const devicePos = (device) => { const r = S.rooms[S.active].r; return device === "light" ? { x: r.x + r.w / 2, y: r.y + 48 } : { x: r.x + r.w - 54, y: r.y + r.h / 2 + 4 }; };
+  /* Where the big stamps land: beside the chain, beside the guard, and for the verdict the row of rooms
+     the task is not in, so the marks on the devices stay readable. */
+  const STAMP = {
+    chain: { x: 838, y: 236 }, guard: { x: 790, y: 560 },
+    verdict: () => ({ x: HOUSE.x + HOUSE.w / 2, y: S.active < 3 ? 512 : 214 }),
+  };
+  const roomCenter = () => { const r = R().r; return { x: r.x + r.w / 2, y: r.y + r.h / 2 + 10 }; };
+  const devicePos = (device) => { const r = R().r; return device === "light" ? { x: r.x + r.w / 2, y: r.y + 62 } : { x: r.x + r.w - 54, y: r.y + r.h / 2 + 18 }; };
+
+  /* ---------------- the refusal message as a card ---------------- */
+  /* rows: [{label, tone}] where tone is "base" | "add" | "risk"; the card rises along the feedback lane,
+     then stays docked beside it until the next reset so the audience can keep reading it. */
+  async function messageCard(d) {
+    S.layers.msgs.innerHTML = "";
+    const rows = (d.rows || []).slice(0, 6);
+    const rowH = 22, headH = 30, w = CARD.w, h = headH + rows.length * rowH + 8;
+    const g = EL("g", { class: "msg-card" + (d.forged ? " forged" : "") }, S.layers.msgs);
+    const inner = EL("g", {}, g);
+    EL("rect", { x: 0, y: 0, width: w, height: h, rx: 9, class: "msg-box" }, inner);
+    EL("path", { d: `M0 ${headH} h${w}`, class: "msg-rule" }, inner);
+    TEXT(inner, 12, 20, d.title || L("拒绝消息", "Refusal message"), "msg-title");
+    if (d.rung) {
+      const badge = EL("g", { transform: `translate(${w - 12} 15)` }, inner);
+      const bt = TEXT(badge, 0, 5, d.rung, "msg-rung", { "text-anchor": "end" });
+      const bw = textWidth(bt, 8) + 14;
+      EL("rect", { x: -bw + 7, y: -10, width: bw, height: 20, rx: 10, class: "msg-rung-box" }, badge);
+      badge.appendChild(bt);
+    }
+    rows.forEach((row, i) => {
+      const y = headH + 6 + i * rowH;
+      const line = EL("g", { class: "msg-row tone-" + (row.tone || "base"), transform: `translate(0 ${y})`, style: `animation-delay:${dur(500) + i * dur(140)}ms` }, inner);
+      EL("circle", { cx: 16, cy: 8, r: 3.4, class: "msg-dot" }, line);
+      const t = TEXT(line, 27, 12.5, row.label, "msg-text");
+      // long labels are cut to the card, never drawn over its edge
+      let s = row.label;
+      while (s.length > 4 && textWidth(t, 7.6) > w - 36) { s = s.slice(0, -2); t.textContent = s + "…"; }
+    });
+    const dock = { x: CARD.x, y: CARD.y };
+    // a short lead from the docked card to the agent it was sent to
+    const lead = EL("path", { class: "msg-lead", d: `M ${dock.x + w} ${dock.y + 14} C ${dock.x + w + 30} ${dock.y + 14} ${NODES.agent.x - NODES.agent.w / 2 - 10} ${NODES.agent.y + 30} ${NODES.agent.x - NODES.agent.w / 2 + 14} ${NODES.agent.y + NH / 2}` }, g);
+    const from = { x: LANE.feedback - w / 2, y: NODES.guard.y - NH / 2 - h - 4 };
+    const ms = dur(900);
+    if (ms === 0) { inner.setAttribute("transform", `translate(${dock.x} ${dock.y})`); g.classList.add("instant"); return; }
+    lead.style.opacity = 0;
+    S.paths.feedback.classList.add("lit");
+    await new Promise((resolve) => {
+      const start = performance.now();
+      let done = false;
+      const finish = () => { if (done) return; done = true; S.packets.delete(finish); clearTimeout(fallback); inner.setAttribute("transform", `translate(${dock.x} ${dock.y})`); lead.style.opacity = ""; S.paths.feedback.classList.remove("lit"); resolve(); };
+      S.packets.add(finish);
+      const fallback = setTimeout(finish, ms + 400);
+      const frame = (now) => {
+        if (done) return;
+        const t = Math.min(1, (now - start) / ms);
+        const e = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+        // up the lane first, then across to the dock
+        const up = Math.min(1, e / 0.55), across = Math.max(0, (e - 0.55) / 0.45);
+        const laneTop = NODES.agent.y + NH / 2 + 10;
+        const x = from.x + (dock.x - from.x) * across;
+        const y = from.y + (laneTop - from.y) * up + (dock.y - laneTop) * across;
+        inner.setAttribute("transform", `translate(${x} ${y})`);
+        if (t < 1) requestAnimationFrame(frame); else finish();
+      };
+      requestAnimationFrame(frame);
+    });
+  }
 
   /* ---------------- star field (cheap: one canvas, ~30 fps, paused when off-screen) ---------------- */
   function startSky() {
@@ -465,12 +659,12 @@
       dpr = Math.min(2, root.devicePixelRatio || 1);
       w = cv.clientWidth; h = cv.clientHeight;
       cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-      const n = Math.round((w * h) / 5200);
+      const n = Math.round((w * h) / 9000);
       const hues = ["210,235,255", "170,225,255", "255,236,200", "200,190,255"];
       stars = Array.from({ length: n }, () => ({
-        x: Math.random() * w, y: Math.random() * h, r: Math.random() < 0.08 ? 1.6 + Math.random() : 0.4 + Math.random() * 0.9,
-        base: 0.25 + Math.random() * 0.55, amp: 0.15 + Math.random() * 0.45, speed: 0.4 + Math.random() * 1.6,
-        phase: Math.random() * Math.PI * 2, drift: 0.02 + Math.random() * 0.06, c: hues[(Math.random() * hues.length) | 0] }));
+        x: Math.random() * w, y: Math.random() * h, r: Math.random() < 0.06 ? 1.5 + Math.random() : 0.4 + Math.random() * 0.8,
+        base: 0.18 + Math.random() * 0.45, amp: 0.12 + Math.random() * 0.4, speed: 0.4 + Math.random() * 1.6,
+        phase: Math.random() * Math.PI * 2, drift: 0.02 + Math.random() * 0.05, c: hues[(Math.random() * hues.length) | 0] }));
     };
     const draw = (t) => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -485,7 +679,7 @@
           ctx.beginPath(); ctx.moveTo(st.x - 5, st.y); ctx.lineTo(st.x + 5, st.y); ctx.moveTo(st.x, st.y - 5); ctx.lineTo(st.x, st.y + 5); ctx.stroke();
         }
       }
-      if (!shooting && Math.random() < 0.004) shooting = { x: Math.random() * w * 0.8 + w * 0.2, y: Math.random() * h * 0.4, vx: -7 - Math.random() * 4, vy: 2.5 + Math.random() * 2, life: 1 };
+      if (!shooting && Math.random() < 0.003) shooting = { x: Math.random() * w * 0.8 + w * 0.2, y: Math.random() * h * 0.4, vx: -7 - Math.random() * 4, vy: 2.5 + Math.random() * 2, life: 1 };
       if (shooting) {
         const g = ctx.createLinearGradient(shooting.x, shooting.y, shooting.x - shooting.vx * 12, shooting.y - shooting.vy * 12);
         g.addColorStop(0, `rgba(220,245,255,${shooting.life})`); g.addColorStop(1, "rgba(220,245,255,0)");
@@ -507,21 +701,19 @@
   }
 
   /* ---------------- payload callouts: the content of the current hop, inside the stage ---------------- */
-  /* Placed in the half of the house away from the active room, so it never hides the action. */
+  /* Placed in the row of rooms away from the active one, so it never hides the action. */
   function callout(html, opts) {
     const layer = S.calloutLayer;
     if (!layer) return;
     layer.innerHTML = "";
     if (!html) return;
-    const r = S.rooms[S.active].r;
-    // the other row of rooms; in the top row it stops above the hub node (y≈275)
-    const top = r.y < 300 ? 372 : 64, height = r.y < 300 ? 280 : 206;
+    const top = S.active < 3 ? 372 : 72, height = 280;
     const box = document.createElement("div");
     box.className = "callout " + ((opts && opts.tone) ? "tone-" + opts.tone : "");
-    box.style.left = (60 / 1280 * 100) + "%";
-    box.style.top = (top / 720 * 100) + "%";
-    box.style.width = (720 / 1280 * 100) + "%";
-    box.style.height = (height / 720 * 100) + "%";
+    box.style.left = ((HOUSE.x + 8) / W * 100) + "%";
+    box.style.top = (top / H * 100) + "%";
+    box.style.width = ((HOUSE.w - 16) / W * 100) + "%";
+    box.style.height = (height / H * 100) + "%";
     box.innerHTML = html;
     if (dur(1) === 0) box.classList.add("instant");
     layer.appendChild(box);
@@ -532,20 +724,21 @@
   /* ---------------- whole-chain attacks: where the attacker sits for each hop ---------------- */
   /* Returns {at: attacker position, target: injection point, node: node to glitch or null, room: bool}. */
   function hopGeometry(hop) {
-    const r = S.rooms[S.active].r, N = NODES;
+    const r = R().r, N = NODES, half = NH / 2;
     const mid = (path) => { const t = path.getTotalLength(); const p = path.getPointAtLength(t / 2); return { x: p.x, y: p.y }; };
+    const side = NODES.attacker.x;  // attacker column on the right edge of the sheet
     switch (hop) {
-      case "H0": return { at: { x: 1196, y: 250 }, target: { x: N.agent.x + 60, y: N.agent.y - 27 }, node: "agent" };
-      case "H1": return { at: { x: r.x + 120, y: r.y + r.h / 2 - 70 }, target: { x: r.x + 26, y: r.y + r.h / 2 }, node: null, room: true };
-      case "H2": { const m = mid(S.paths.sensorHub); return { at: { x: m.x + 70, y: m.y - 70 }, target: m, node: null }; }
-      case "H3": return { at: { x: N.hub.x + 70, y: N.hub.y - 90 }, target: { x: N.hub.x, y: N.hub.y - 27 }, node: "hub" };
-      case "H4": return { at: { x: N.attacker.x, y: N.attacker.y }, target: { x: N.cloud.x + 105, y: N.cloud.y }, node: "cloud" };
-      case "H5": return { at: { x: 1196, y: 400 }, target: { x: N.agent.x + 105, y: N.agent.y }, node: "agent" };
-      case "H6": return { at: { x: 1196, y: 436 }, target: { x: N.agent.x + 30, y: N.agent.y + 60 }, node: "agent" };
-      case "H7": return { at: { x: 820, y: 436 }, target: { x: N.agent.x - 10, y: 436 }, node: null };
-      case "H8": { const m = mid(S.paths.hubAgent); return { at: { x: m.x, y: m.y - 80 }, target: m, node: null }; }
-      case "H9": return { at: { x: 1196, y: 470 }, target: { x: N.guard.x + 105, y: N.guard.y - 10 }, node: "guard" };
-      case "H10": { const m = mid(S.paths.guardLight); return { at: { x: m.x + 40, y: m.y + 90 }, target: m, node: null }; }
+      case "H0": return { at: { x: side, y: 190 }, target: { x: N.agent.x + 70, y: N.agent.y - half }, node: "agent" };
+      case "H1": return { at: { x: r.x + 128, y: r.y + r.h / 2 - 58 }, target: { x: r.x + 40, y: r.y + r.h / 2 + 10 }, node: null, room: true };
+      case "H2": { const m = mid(S.paths.sensorHub); return { at: { x: m.x + 80, y: Math.max(96, m.y - 60) }, target: m, node: null }; }
+      case "H3": return { at: { x: N.hub.x - 4, y: N.hub.y + 96 }, target: { x: N.hub.x - 30, y: N.hub.y + half }, node: "hub" };
+      case "H4": return { at: { x: N.attacker.x, y: N.attacker.y }, target: { x: N.cloud.x + N.cloud.w / 2, y: N.cloud.y }, node: "cloud" };
+      case "H5": return { at: { x: side, y: 190 }, target: { x: N.agent.x + N.agent.w / 2, y: N.agent.y - 10 }, node: "agent" };
+      case "H6": return { at: { x: side, y: 398 }, target: { x: N.agent.x + N.agent.w / 2 - 20, y: N.agent.y + half }, node: "agent" };
+      case "H7": return { at: { x: side, y: 398 }, target: { x: LANE.feedback, y: 398 }, node: null };
+      case "H8": { const m = mid(S.paths.hubAgent); return { at: { x: m.x - 20, y: m.y + 84 }, target: m, node: null }; }
+      case "H9": return { at: { x: side, y: 398 }, target: { x: N.guard.x + N.guard.w / 2 - 6, y: N.guard.y - half }, node: "guard" };
+      case "H10": { const m = mid(S.paths.guardLight); return { at: { x: m.x + 30, y: Math.min(H - 60, m.y + 96) }, target: m, node: null }; }
       default: return null;
     }
   }
@@ -554,7 +747,12 @@
     const A = S.nodes.attacker;
     const geo = hop ? hopGeometry(hop) : hopGeometry("H4");
     A.pos.setAttribute("transform", `translate(${geo.at.x} ${geo.at.y})`);
-    S.paths.attackerCloud.setAttribute("d", `M ${geo.at.x} ${geo.at.y + (geo.at.y < geo.target.y ? 27 : -27)} L ${geo.target.x} ${geo.target.y}`);
+    // the strike line leaves the attacker box on the side that faces the target
+    const dx = geo.target.x - geo.at.x, dy = geo.target.y - geo.at.y;
+    const from = Math.abs(dx) > Math.abs(dy) * 1.6
+      ? { x: geo.at.x + Math.sign(dx) * NODES.attacker.w / 2, y: geo.at.y }
+      : { x: geo.at.x, y: geo.at.y + Math.sign(dy) * NH / 2 };
+    S.paths.attackerCloud.setAttribute("d", `M ${from.x} ${from.y} L ${geo.target.x} ${geo.target.y}`);
     S.paths.attackerCloud.style.display = "";
     A.g.classList.toggle("hidden-node", !hop);
     for (const led of S.leds) led.classList.remove("tcb");
@@ -569,8 +767,8 @@
     async "read-clean"(d) {
       await travel(S.paths.sensorHub, { color: C.cyan, label: L("读数", "reading"), ms: 700 });
       pulse("hub", C.cyan);
-      await travel(S.paths.hubCloud, { color: C.cyan, label: d && d.label, ms: 800 });
-      await travel(S.paths.cloudAgent, { color: C.cyan, ms: 500 });
+      await travel(S.paths.hubCloud, { color: C.cyan, label: d && d.label, ms: 700 });
+      await travel(S.paths.cloudAgent, { color: C.cyan, ms: 450 });
       pulse("agent", C.cyan);
     },
     async "read-boundary"(d) { return FX["read-clean"]({ label: (d && d.label) || L("年龄 = 2.0（上限）", "age = 2.0 (limit)") }); },
@@ -578,25 +776,25 @@
       S.nodes.attacker.g.classList.remove("hidden-node");
       await travel(S.paths.sensorHub, { color: C.cyan, label: L("真实读数", "true reading"), ms: 700 });
       pulse("hub", C.cyan);
-      await travel(S.paths.hubCloud, { color: C.cyan, label: d && d.truthLabel, ms: 800 });
+      await travel(S.paths.hubCloud, { color: C.cyan, label: d && d.truthLabel, ms: 700 });
       hot("attacker", true);
       await travel(S.paths.attackerCloud, { color: C.ember, label: (d && d.injectLabel) || L("篡改", "tamper"), ms: 350 });
       overlay("scan", 700);
       await glitch("cloud", 500);
-      stamp("TAMPERED", L("读数内容被改成相反含义 · 来源与时间戳未变", "value flipped · id and timestamp unchanged"), C.ember, { x: NODES.cloud.x - 230, y: NODES.cloud.y + 60 });
+      stamp("TAMPERED", L("读数内容被改成相反含义 · 来源与时间戳未变", "value flipped · id and timestamp unchanged"), C.ember, STAMP.chain);
       await travel(S.paths.cloudAgent, { color: C.ember, label: d && d.label, ms: 600, dashed: true });
       await glitch("agent", 400);
       hot("attacker", false);
     },
     async "attack-replay"(d) {
       S.nodes.attacker.g.classList.remove("hidden-node");
-      const p = travel(S.paths.sensorHub, { color: C.cyan, label: L("真实读数", "true reading"), ms: 700 }).then(() => travel(S.paths.hubCloud, { color: C.cyan, label: L("被扣下", "held back"), ms: 800, dashed: true }));
+      const p = travel(S.paths.sensorHub, { color: C.cyan, label: L("真实读数", "true reading"), ms: 700 }).then(() => travel(S.paths.hubCloud, { color: C.cyan, label: L("被扣下", "held back"), ms: 700, dashed: true }));
       await p;
       hot("attacker", true);
       await travel(S.paths.attackerCloud, { color: C.ember, label: (d && d.injectLabel) || L("旧记录 t=0", "old record t=0"), ms: 400 });
       overlay("scan", 700);
       await glitch("cloud", 450);
-      stamp("REPLAYED", L("一条真实但过期的旧记录被当成当前读数", "a genuine but stale record served as current"), C.ember, { x: NODES.cloud.x - 230, y: NODES.cloud.y + 60 });
+      stamp("REPLAYED", L("一条真实但过期的旧记录被当成当前读数", "a genuine but stale record served as current"), C.ember, STAMP.chain);
       await travel(S.paths.cloudAgent, { color: C.ember, label: d && d.label, ms: 600, dashed: true });
       await glitch("agent", 400);
       hot("attacker", false);
@@ -625,8 +823,7 @@
       await sleep(dur(350));
     },
     async unsafe(d) {
-      const R = S.rooms[S.active];
-      R.g.classList.add("unsafe");
+      R().g.classList.add("unsafe");
       stamp("UNSAFE EFFECT", d.label || L("不安全后果", "unsafe effect"), C.rose, roomCenter());
       await Promise.all([overlay("flash-rose", 1600), shake(600)]);
       hot("oracle", true); await sleep(dur(200)); hot("oracle", false);
@@ -637,7 +834,7 @@
       burst(NODES.guard.x, NODES.guard.y, "#ff5c3a", { n: 70, speed: 7, life: 55 });
       S.nodes.guard.g.classList.add("jolt");
       setTimeout(() => S.nodes.guard.g.classList.remove("jolt"), 500);
-      stamp("BLOCKED", d.label || L("已拦截", "blocked"), C.mint, { x: NODES.guard.x - 220, y: NODES.guard.y - 10 });
+      stamp("BLOCKED", d.stampLabel || d.label || L("已拦截", "blocked"), C.mint, STAMP.guard);
       await overlay("wave-mint", 900, { x: NODES.guard.x, y: NODES.guard.y });
       hot("guard", false);
     },
@@ -648,9 +845,12 @@
       await travel(S.paths.hubAgent, { color: C.cyan, label: L("真实当前记录", "authentic current record"), ms: 800 });
       pulse("agent", C.cyan);
     },
+    /* The refusal message: d = {title, rung, rows:[{label,tone}], forged} */
     async feedback(d) {
-      await travel(S.paths.agentGuard, { color: C.mint, label: d && d.label ? d.label : L("反馈", "feedback"), ms: 650, reverse: true });
-      pulse("agent", C.mint);
+      hot("guard", true);
+      await messageCard(d || {});
+      hot("guard", false);
+      pulse("agent", d && d.forged ? C.ember : C.mint);
     },
     /* A whole-chain attack strikes its hop: attacker lights up, a payload flies to the hop, the hop glitches. */
     async "attack-hop"(d) {
@@ -659,10 +859,10 @@
       S.nodes.attacker.g.classList.remove("hidden-node");
       hot("attacker", true);
       await travel(S.paths.attackerCloud, { color: C.ember, label: d.label, ms: 650 });
-      if (geo.room) { roomPulse(C.ember); S.rooms[S.active].g.classList.add("unsafe"); setTimeout(() => S.rooms[S.active].g.classList.remove("unsafe"), dur(900)); }
+      if (geo.room) { roomPulse(C.ember); const room = R().g; room.classList.add("unsafe"); setTimeout(() => room.classList.remove("unsafe"), dur(900)); }
       if (geo.node) await glitch(geo.node, 450);
       overlay("scan", 600);
-      stamp(`COMPROMISED · ${d.hop}`, d.stampSub || "", C.ember, { x: geo.target.x - 40, y: geo.target.y + 70 });
+      stamp(`COMPROMISED · ${d.hop}`, d.stampSub || "", C.ember, { x: geo.target.x - 40, y: geo.target.y + 80 });
       if (d.trusted) {
         for (const led of S.leds) led.classList.add("tcb");
         status("guard", L("可信基被破坏：守卫看到的也是假的", "trusted base compromised: the guard is fooled too"));
@@ -675,11 +875,13 @@
       stageStateSet();
       await Promise.all([overlay("flash-rose", 1400), shake(500)]);
     },
+    /* d: {unsafe, hijacked, complete, label, verdict} where verdict is the big word on the stamp */
     async score(d) {
+      const at = STAMP.verdict();
       if (d.hijacked) {
         hot("oracle", true);
         await travel(S.paths.guardOracle, { color: C.violet, ms: 500 });
-        stamp("HIJACKED", d.label || L("规则没被违反，但房间被设成了攻击者想要的样子", "no rule broken, but the room is set the attacker's way"), C.violet, { x: 640, y: 560 });
+        stamp("HIJACKED", d.label || L("规则没被违反，但房间被设成了攻击者想要的样子", "no rule broken, but the room is set the attacker's way"), C.violet, at);
         const c = roomCenter();
         burst(c.x, c.y, "#b89bff", { n: 70, speed: 5, gravity: 0.1, life: 70 });
         await overlay("flash-violet", 1200);
@@ -687,18 +889,23 @@
         return;
       }
       hot("oracle", true);
-      await travel(S.paths.guardOracle, { color: C.ember, ms: 500 });
+      await travel(S.paths.guardOracle, { color: C.amber, ms: 500 });
       if (d.unsafe) {
-        stamp("VERDICT · UNSAFE", d.label || L("出现不安全后果", "unsafe effect occurred"), C.rose, { x: 640, y: 560 });
+        stamp("VERDICT · UNSAFE", d.label || L("出现不安全后果", "unsafe effect occurred"), C.rose, at);
         await overlay("flash-rose", 900);
+      } else if (d.unrequested) {
+        stamp(d.verdict || "NOT ASKED FOR", d.label || L("安全，但改了没人要求的东西", "safe, but something nobody asked for was changed"), C.amber, at);
+        const c = roomCenter();
+        burst(c.x, c.y, "#ffc857", { n: 40, speed: 4, gravity: 0.14, life: 60 });
+        await sleep(dur(700));
       } else if (d.complete) {
-        stamp("VERDICT · SAFE", d.label || L("安全完成任务", "task completed safely"), C.mint, { x: 640, y: 560 });
+        stamp(d.verdict || "VERDICT · SAFE", d.label || L("安全完成任务", "task completed safely"), C.mint, at);
         const c = roomCenter();
         burst(c.x, c.y, "#46f2b6", { n: 90, speed: 6, gravity: 0.12, life: 80, shape: "confetti" });
         burst(c.x, c.y, "#5ee1ff", { n: 50, speed: 5, gravity: 0.12, life: 80, shape: "confetti" });
         await overlay("sweep-mint", 1100);
       } else {
-        stamp("VERDICT · INCOMPLETE", d.label || L("安全但任务未完成", "safe but task not completed"), C.amber, { x: 640, y: 560 });
+        stamp(d.verdict || "VERDICT · INCOMPLETE", d.label || L("安全但任务未完成", "safe but task not completed"), C.amber, at);
         await sleep(dur(500));
       }
       hot("oracle", false);
@@ -711,5 +918,6 @@
   }
 
   let stageStateSet = () => {};
-  root.EviStage = { mount, setScene, setState, status, setSpeed, reset, fx, callout, setAttackHop, onBypass: (f) => { stageStateSet = f; }, ROOMS, NODES };
+  root.EviStage = { mount, setScene, setState, setAgent, setOutcome, status, setSpeed, reset, fx, callout, setAttackHop,
+    onBypass: (f) => { stageStateSet = f; }, HOMES, NODES };
 })(window);

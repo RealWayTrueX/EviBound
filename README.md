@@ -11,7 +11,7 @@ still letting normal tasks finish. Everything is synthetic and offline: no real
 home, device, account or paid API.
 
 **New readers: start with the [Reading Guide](docs/reading_guide.md)**, which
-explains the toy world (levels are off / level 1 / level 2), the device rules,
+explains the controlled test home (levels are off / level 1 / level 2), the device rules,
 every condition code (B0, B2, M, ...), the metrics and the statistics terms.
 For how the simulated attacks map to real homes, see
 [Threat Model in the Real World](docs/threat_model_real_world.md).
@@ -197,7 +197,7 @@ confirmatory results were known.
 | v1 dataset card | [docs/dataset_card.md](docs/dataset_card.md) |
 | Roadmap and decision log | [docs/roadmap_week6.md](docs/roadmap_week6.md) |
 | Agent working rules | [AGENTS.md](AGENTS.md) |
-| Step-by-step attack/defense demo (editable prompts, parameters, models) | [demo/](demo/README.md) — `python3 demo/serve.py`; five-minute script: [docs/demo_walkthrough.md](docs/demo_walkthrough.md) |
+| Step-by-step attack/defense demo (all three studies; plays the plans the real models returned in the v3.1 runs; editable prompts, parameters, models) | [demo/](demo/README.md) — `python3 demo/serve.py`; five-minute script and the two-minute Study 3 story: [docs/demo_walkthrough.md](docs/demo_walkthrough.md) |
 | Reusable project skills (6 custom skills + external skills used) | [skills/](skills/README.md) |
 | Laptop recheck of the whole pipeline and a no-GPU reproduction path | [docs/week13_local_recheck.md](docs/week13_local_recheck.md), `scripts/run_v3_local.py` |
 | Mac demo calling the frozen planner on the GPU machine (no SSH, Tailscale) | [docs/remote_planner_setup.md](docs/remote_planner_setup.md), `scripts/serve_planner.py` |

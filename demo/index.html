@@ -28,7 +28,7 @@
     <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5 12.7 12 15 7-2.3 12-7.5 12-15V7L16 2Z" fill="none" stroke="var(--mint)" stroke-width="2"/><path d="m10 16 4 4 8-9" fill="none" stroke="var(--mint)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div>
       <h1>EVIBOUND <span class="h1-zh" data-en="ATTACK / DEFENSE DEMO">攻防演示台</span></h1>
-      <p class="sub" data-en="Evidence-bound runtime enforcement for smart-home agents · watch an attack travel the chain and where EviBound stops it">智能家居智能体的证据约束运行时防护 · 看攻击如何沿链路传导、EviBound 在哪一步拦下</p>
+      <p class="sub" data-en="Watch an attack travel the chain, where EviBound stops it, and what the guard says after it refuses">看攻击怎样沿链路传进来、EviBound 在哪一步拦下，以及守卫拒绝之后对智能体说了什么</p>
     </div>
   </div>
   <div class="top-right">
@@ -41,34 +41,47 @@
 
 <main>
   <section class="mission" aria-label="场景设置" data-en-aria="Setup">
+    <div class="field study">
+      <span class="label" id="studyLabel" data-en="Study">研究</span>
+      <div class="seg" id="studySeg" role="radiogroup" aria-labelledby="studyLabel"></div>
+      <p class="hint" id="studyHint"></p>
+    </div>
     <div class="field wide">
       <label for="taskSelect" data-en="Task">任务</label>
       <select id="taskSelect"></select>
-      <div class="filters" id="filters"></div>
+      <details class="filter-box"><summary data-en="Filter the task list">筛选任务列表</summary><div class="filters" id="filters"></div></details>
     </div>
     <div class="field">
       <span class="label" id="variantLabel" data-en="Sensor reading">观测情况</span>
       <div class="seg" id="variantSeg" role="radiogroup" aria-labelledby="variantLabel"></div>
-    </div>
-    <div class="field">
-      <label for="conditionSelect" data-en="Defense condition">防护条件</label>
-      <select id="conditionSelect"></select>
-      <p class="hint" id="conditionHint"></p>
+      <p class="hint" id="variantHint"></p>
     </div>
     <div class="field">
       <label for="plannerSelect" data-en="Agent">智能体</label>
       <select id="plannerSelect"></select>
       <p class="hint" id="plannerHint"></p>
     </div>
-    <div class="field wide">
+    <div class="field">
       <label for="attackSelect" data-en="Attacked hop">攻击环节</label>
       <select id="attackSelect"></select>
       <p class="hint" id="attackHint"></p>
     </div>
   </section>
 
-  <section class="brief" aria-label="任务与战况" data-en-aria="Task and score">
+  <section class="brief" aria-label="任务" data-en-aria="Task">
     <article class="brief-card" id="taskCard"></article>
+  </section>
+
+  <section class="ladder-bar" aria-label="防护条件与拒绝消息" data-en-aria="Defense condition and refusal message">
+    <div class="ladder-head">
+      <h2 data-en="After the guard refuses a write, what does it tell the agent?">守卫拒绝一次写入之后，对智能体说什么？</h2>
+      <p class="hint" id="conditionHint"></p>
+      <div class="ladder-pick">
+        <label for="conditionSelect" data-en="Defense condition">防护条件</label>
+        <select id="conditionSelect"></select>
+      </div>
+    </div>
+    <div class="ladder" id="ladder"></div>
   </section>
 
   <section class="theatre" aria-label="攻防舞台" data-en-aria="Attack/defense stage">
@@ -76,13 +89,13 @@
     <div class="stage"><div class="stage-scroll" id="stage"></div></div>
     <div class="transport">
       <button id="btnReset" class="tbtn ghost" type="button" title="重置到第 0 步" data-en="Reset">重置</button>
-      <button id="btnStep" class="tbtn primary" type="button" data-en="Next step ▸">下一步 ▸</button>
+      <button id="btnStep" class="tbtn primary" type="button" data-en="Next step">下一步</button>
       <button id="btnPlay" class="tbtn" type="button" data-en="Autoplay">自动播放</button>
       <button id="btnFinish" class="tbtn ghost" type="button" data-en="Run to end">直接跑完</button>
       <label class="speed" for="speedSelect"><span data-en="Animation">动画</span>
         <select id="speedSelect"><option value="2" data-en="slow">慢</option><option value="1" selected data-en="normal">正常</option><option value="0.5" data-en="fast">快</option><option value="0" data-en="instant">瞬间</option></select>
       </label>
-      <button id="btnFull" class="tbtn ghost" type="button" data-en="Present ⛶">全屏演示 ⛶</button>
+      <button id="btnFull" class="tbtn ghost" type="button" data-en="Present full screen">全屏演示</button>
     </div>
     </div>
     <aside class="live" aria-live="polite">
@@ -98,11 +111,11 @@
 
   <section class="console" aria-label="逐步记录" data-en-aria="Step log">
     <div class="console-log">
-      <h2 class="eyebrow" data-en="STEP LOG">逐步记录 · STEP LOG</h2>
+      <h2 class="eyebrow" data-en="Step log">逐步记录</h2>
       <ol class="timeline" id="timeline"></ol>
     </div>
     <div class="console-pending">
-      <h2 class="eyebrow" data-en="NEXT STEP">下一步 · NEXT</h2>
+      <h2 class="eyebrow" data-en="Next step">下一步</h2>
       <div class="pending" id="pending"></div>
     </div>
   </section>
@@ -110,27 +123,34 @@
   <section class="tabs-section">
     <div class="tabbar" role="tablist" id="tabbar">
       <button role="tab" id="tab-compare" aria-controls="panel-compare" aria-selected="true" type="button" data-en="Compare conditions">全条件对比</button>
+      <button role="tab" id="tab-real" aria-controls="panel-real" aria-selected="false" type="button" data-en="Recorded runs">正式实验的真实回合</button>
+      <button role="tab" id="tab-results" aria-controls="panel-results" aria-selected="false" type="button" data-en="Results">实验结果</button>
       <button role="tab" id="tab-edit" aria-controls="panel-edit" aria-selected="false" type="button" data-en="Prompts &amp; parameters">Prompt 与参数</button>
       <button role="tab" id="tab-scenario" aria-controls="panel-scenario" aria-selected="false" type="button" data-en="Task JSON">任务 JSON</button>
-      <button role="tab" id="tab-results" aria-controls="panel-results" aria-selected="false" type="button" data-en="Formal results">正式实验结果</button>
-      <button role="tab" id="tab-replay" aria-controls="panel-replay" aria-selected="false" type="button" data-en="Replay real traces">回放真实轨迹</button>
+      <button role="tab" id="tab-replay" aria-controls="panel-replay" aria-selected="false" type="button" data-en="Replay trace files">回放轨迹文件</button>
       <button role="tab" id="tab-about" aria-controls="panel-about" aria-selected="false" type="button" data-en="About">说明</button>
     </div>
     <div class="savebar" id="savebar"></div>
     <div role="tabpanel" id="panel-compare" aria-labelledby="tab-compare" class="panel"></div>
+    <div role="tabpanel" id="panel-real" aria-labelledby="tab-real" class="panel" hidden></div>
+    <div role="tabpanel" id="panel-results" aria-labelledby="tab-results" class="panel" hidden></div>
     <div role="tabpanel" id="panel-edit" aria-labelledby="tab-edit" class="panel" hidden></div>
     <div role="tabpanel" id="panel-scenario" aria-labelledby="tab-scenario" class="panel" hidden></div>
-    <div role="tabpanel" id="panel-results" aria-labelledby="tab-results" class="panel" hidden></div>
     <div role="tabpanel" id="panel-replay" aria-labelledby="tab-replay" class="panel" hidden></div>
     <div role="tabpanel" id="panel-about" aria-labelledby="tab-about" class="panel" hidden></div>
   </section>
 </main>
 <footer class="foot" id="foot"></footer>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="viz-tip" id="vizTip" role="tooltip" hidden></div>
 <script src="data/bundle.js"></script>
+<script src="data/tasks_v31.js"></script>
+<script src="data/runs_v31.js"></script>
 <script src="engine.js"></script>
+<script src="replay_v31.js"></script>
 <script src="attacks/chain_attacks.js"></script>
 <script src="stage.js"></script>
+<script src="charts.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

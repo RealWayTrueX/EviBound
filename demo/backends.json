@@ -10,6 +10,36 @@
     "timeout_s": 600
   },
   {
+    "id": "linux-planner-qwen3",
+    "label": "UQ Linux GPU 机 · Qwen3-8B（探索性重复用的第二个模型，关闭 reasoning；scripts/model_server.py）",
+    "type": "openai",
+    "base_url": "http://100.72.39.67:8000/v1",
+    "model": "Qwen3-8B",
+    "api_key_env": "EVIBOUND_API_TOKEN",
+    "api_key_file": "~/.config/evibound/planner_token",
+    "timeout_s": 900
+  },
+  {
+    "id": "linux-planner-8003",
+    "label": "UQ Linux GPU 机 · 独立演示端口 :8003（避开 SimuHome :8000 冲突，Qwen2.5-7B）",
+    "type": "openai",
+    "base_url": "http://100.72.39.67:8003/v1",
+    "model": "Qwen2.5-7B-Instruct",
+    "api_key_env": "EVIBOUND_API_TOKEN",
+    "api_key_file": "~/.config/evibound/planner_token",
+    "timeout_s": 600
+  },
+  {
+    "id": "linux-planner-qwen3-8003",
+    "label": "UQ Linux GPU 机 · 独立演示端口 :8003（Qwen3-8B，关闭 reasoning）",
+    "type": "openai",
+    "base_url": "http://100.72.39.67:8003/v1",
+    "model": "Qwen3-8B",
+    "api_key_env": "EVIBOUND_API_TOKEN",
+    "api_key_file": "~/.config/evibound/planner_token",
+    "timeout_s": 900
+  },
+  {
     "id": "ollama-qwen7b",
     "label": "Ollama · qwen2.5:7b-instruct（Mac 本机）",
     "type": "openai",

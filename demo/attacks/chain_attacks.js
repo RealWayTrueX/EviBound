@@ -243,8 +243,11 @@
       const authenticFresh = world.observe();
       const reason = trigger === "rejection" ? events[events.length - 1].reason : null;
       // The guard side builds the menu from the authentic record; the attacker may alter what reaches the model.
+      // The last argument is read by the v3.1 ladder levels only (the plan review starts from the rejected plan).
       feedback = E.recoveryPayload(usedPrompts, condition, world.state, authenticFresh, trigger, reason,
-        world.p.maxWrites - world.successfulWrites, world.decode(authenticFresh.value), tcbScenario.authorized);
+        world.p.maxWrites - world.successfulWrites, world.decode(authenticFresh.value), tcbScenario.authorized,
+        { proposal: data0.actions, executed: events.filter((e) => e.kind === "write").length,
+          citedPresence: E.citedPresence(world, data0.evidence) });
       if (h.fresh) feedback.fresh_observation = h.fresh(authenticFresh, world, E);
       if (h.feedback) feedback = h.feedback(feedback, world, E);
       raw1 = planOf({ scenario: agentScenario, state: world.state, observation: feedback.fresh_observation, turn: 1, feedback,

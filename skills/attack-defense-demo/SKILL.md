@@ -6,7 +6,9 @@ description: Build a step-by-step, editable visual demo of an attack/defense exp
 # Attack/defense demo
 
 Worked example: `demo/` in the EviBound repository (`index.html`, `engine.js`,
-`app.js`, `serve.py`, `build_demo_data.py`, `tests/test_demo_engine.py`).
+`app.js`, `stage.js`, `charts.js`, `replay_v31.js`, `serve.py`,
+`build_demo_data.py`, `tests/test_demo_engine.py`,
+`tests/page_matches_library.js`).
 
 ## Principles
 
@@ -24,8 +26,8 @@ Worked example: `demo/` in the EviBound repository (`index.html`, `engine.js`,
    metrics. Break one constant on purpose once to confirm the test fails.
 3. **Separate three kinds of numbers.** Scripted planners illustrate behaviour
    and must say so. Real rates come only from the frozen results file. Real
-   model outputs come from a live model or replayed traces. Label each source on
-   screen.
+   model outputs come from a live model, replayed traces, or plans rebuilt
+   from a committed per-episode record. Label each source on screen.
 4. **Every step answers: who acted, what changed, why.** Steps are a state
    machine (setup, sensor read/attack, prompt, model plan, one guard check per
    write, reread, feedback, re-plan, score). Each step card shows the actor,
@@ -55,6 +57,17 @@ Worked example: `demo/` in the EviBound repository (`index.html`, `engine.js`,
    experiment's paired design.
 10. **Replay real traces.** Import the experiment's episode JSONL, re-execute
    with the port and print whether events and metrics match the record.
+11. **Ship the real runs with the page when the record allows it.** If the
+   repository commits a compact per-episode record (parsed plans, executed
+   writes; no model text), export it and let the audience pick a model and a
+   seed instead of a scripted planner. State what the record lacks and what
+   the replay therefore assumes, replay every recorded episode in a test, and
+   show on screen whether the episode in view ended as recorded.
+12. **A study with levels is a ladder.** Show the levels in order, each with
+   the rate the formal run measured on it; a click reruns the same episode
+   under that level, so the audience sees one change at a time. The content
+   that differs between levels (here the refusal message) travels across the
+   stage as its own object, with the added lines marked.
 
 ## Live models
 
@@ -68,6 +81,8 @@ errors in the pending panel with the fix.
 
 - [ ] `build_demo_data.py` re-run; footer hash matches `git rev-parse --short HEAD`.
 - [ ] Cross-check test passes (and was seen to fail on a deliberate break).
+- [ ] Browser test passes: the page ends sampled episodes exactly as the
+      library does (recorded plans, attacks, a stub live model).
 - [ ] One full run per condition family, in both light and dark theme, and at
       phone width with no horizontal scroll.
 - [ ] Live model path tested at least against a stub endpoint.

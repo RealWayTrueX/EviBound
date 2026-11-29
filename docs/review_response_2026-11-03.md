@@ -9,7 +9,7 @@
 | Access | T1 (GitHub only) |
 | Tracks covered | A–E |
 | Report location | the corpus owner's Mac, `~/CyberSercurity/review_codex_20261103.md` (not in the repository) |
-| Brief the reviewer followed | `docs/external_review_brief.md` |
+| Brief the reviewer followed | Independent external review brief (archived in git history before course-repo cleanup) |
 
 **Method.** Every finding was re-checked independently before acting on it.
 The re-checks used scripts that do not import project code where independence

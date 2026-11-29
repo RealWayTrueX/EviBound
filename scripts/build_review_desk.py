@@ -1259,9 +1259,9 @@ def build(corpus, chain=None):
                     'document reports a sensitivity analysis without the rejected tasks. The 84 required task cards are '
                     'a fixed sample (one per stratum, modality and language); the rest are optional. In an attack-battery '
                     'task nothing has to be done unless the attack is believed.')
-        after_note = bi('v3.1 没有签署脚本：把导出的 review.json 和 checklist.csv 交给 Claude，否决的任务会进入敏感性分析。',
-                        'v3.1 has no sign-off script: hand the exported review.json and checklist.csv to Claude; '
-                        'rejected tasks enter the sensitivity analysis.')
+        after_note = bi('v3.1 没有冻结前签署脚本：请将导出的 review.json 和 checklist.csv 存档至 artifacts/ 并记录敏感性分析。',
+                        'v3.1 has no pre-run sign-off script: archive the exported review.json and checklist.csv under artifacts/ '
+                        'and record any rejected tasks in the post-hoc sensitivity analysis.')
     meta = {
         'tool': 'EviBound review desk', 'version': TOOL_VERSION, 'corpus': corpus, 'mode': mode,
         'after_note': after_note,

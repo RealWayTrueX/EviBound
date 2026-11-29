@@ -228,7 +228,7 @@ publish_now() {
   tar -czf "$LOG_DIR/v3_1_server_out.tar.gz" -C "$OUT" server_out 2>/dev/null   # one file, in case it has to be fetched by hand
   git -C "$OUT" add -A >/dev/null 2>&1
   if ! git -C "$OUT" diff --cached --quiet 2>/dev/null; then
-    git -C "$OUT" -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -m "v3.1 server output $(stamp)" \
+    git -C "$OUT" -c user.name="EviBound Runner" -c user.email="evibound@local" commit -q -m "v3.1 server output $(stamp)" \
       >/dev/null 2>"$LOG_DIR/commit_error.txt" || say "COMMIT FAILED: $(head -2 "$LOG_DIR/commit_error.txt" | tr '\n' ' ' | cut -c1-160)"
   fi
   if [ -n "${V31_NO_PUSH:-}" ]; then say "push skipped (V31_NO_PUSH)"; return 0; fi

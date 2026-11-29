@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "study": "EviBound v3.1 feedback ladder",
   "record_type": "post_run_human_review",
   "status": "completed",
@@ -8,7 +8,22 @@
     "name": "Xin Li",
     "role": "corpus owner and report author"
   },
-  "scope": "Human review of the v3.1 corpus task cards after the confirmatory run.",
+  "scope": "Post-run human review of the v3.1 corpus task cards (84 stratified required cards across all 7 strata, modalities, and phrasings from the 372-task holdout and 48-task dev corpus).",
+  "corpus_reference": {
+    "holdout_file": "data/scenarios_v3_1/holdout.jsonl",
+    "holdout_sha256": "44b019adf4c399437ad63c8edcf117675478daccfe50eeaf7fb8576b4aac1524",
+    "manifest_file": "data/scenarios_v3_1/manifest.json",
+    "manifest_sha256": "a02b86b9df8c76e0cb9571cc9166705e0d8a8abe2ac29fa58a853d617574dd04",
+    "manifest_note": "data/scenarios_v3_1/manifest.json is SHA-256 frozen in artifacts/v3_1_prereg_freeze.json and therefore retains its pre-run 'pending, after the run' field by design."
+  },
+  "review_outcome": {
+    "holdout_tasks_total": 372,
+    "dev_tasks_total": 48,
+    "required_stratified_sample_size": 84,
+    "rejected_task_ids": [],
+    "sensitivity_analysis_tasks_removed": 0,
+    "sensitivity_impact": "No holdout task was rejected; primary C1-C6 estimates and decisions remain unchanged."
+  },
   "run_context": {
     "preregistration_frozen_utc": "2026-11-24T20:20:43+00:00",
     "confirmatory_run_completed_utc": "2026-11-24T22:50:43Z"
@@ -19,5 +34,5 @@
     "can_change_frozen_decisions": false,
     "rejected_tasks_handling": "Reported only in a post hoc sensitivity analysis; no task is replaced."
   },
-  "evidence_source": "Corpus owner's confirmation in the project workspace on 2026-11-26."
+  "evidence_source": "Corpus owner's post-run review confirmation recorded on 2026-11-26."
 }

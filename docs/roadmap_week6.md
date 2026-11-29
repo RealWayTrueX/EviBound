@@ -96,7 +96,7 @@ Frozen-boundary rules (non-negotiable):
       aid, conditions `M_mask`/`M_full`/`B2_full`, co-primary U2 (rule-compliant
       completion), matrix 7,128. Code+tests+analysis+docs updated; 50 tests and
       both checkers pass. Rationale: `docs/week11_v3_preregistration.md`
-      (amendment log) and `docs/week12_direction_review.md`.
+      (amendment log) and `docs/v3_review_reanalysis.md`.
 - [x] I6c. (!) Corpus owner decision on A2 (U2 as the joint-feasibility
       utility criterion; U1 still reported). If declined, revert `JOINT_IDS`
       in `scripts/analyze_v3.py` to `('S1','U1')` before freezing.
@@ -114,7 +114,7 @@ Frozen-boundary rules (non-negotiable):
 - [~] J1. Formal statement of evidence-bound actuation: per-write soundness
       under the channel-fault model with residual window Δ (the freshness bound);
       position against CommitGuard (2607.10487), Stale≠Unsafe (2609.29522),
-      Freshness-Bounded Shield (2608.26306) — see `docs/week12_direction_review.md`.
+      Freshness-Bounded Shield (2608.26306) — see `docs/related_work_2026-11.md`.
       Draft 2026-11-03: `docs/v4_formal_model.md` (assumptions A1–A8,
       Theorem 1, Corollary 2, Lemma 3) with `tests/test_formal_properties.py`
 - [ ] J2. Precision ablation `M_scoped`: require fresh evidence only for writes
@@ -154,8 +154,8 @@ Frozen-boundary rules (non-negotiable):
       agreement covers the APC for Scopus top-15% journals); fallback
       Computers & Security. Course deliverables are derived from the same
       manuscript.
-- [x] K1. External multi-agent review of all materials and corpora with
-      `docs/external_review_brief.md`; findings are triaged and fixed before
+- [x] K1. External multi-agent review of all materials and corpora;
+      findings are triaged and fixed before
       any new run. First report (Codex, 16 findings) triaged in
       `docs/review_response_2026-11-03.md`; further reviewer reports, if any,
       are triaged the same way.
@@ -184,8 +184,7 @@ Frozen-boundary rules (non-negotiable):
       needs an adapter and its sampling rule.
 
 ### L. Course closeout (Weeks 13-15; nothing here touches a frozen file)
-- [x] L1. Audit against the research contract and finishing plan
-      (`docs/course_closeout_2026-11-10.md`).
+- [x] L1. Audit against the research contract and finishing plan (2026-11-10).
 - [x] L2. Reproduction: one command without a GPU, published numbers
       recomputed from the traces, frozen runners re-run on a second machine
       (`docs/reproduction.md`).
@@ -284,7 +283,7 @@ Frozen-boundary rules (non-negotiable):
   (inconclusive under the strict rule), while clean utility M−B0 was -20.0 pp
   [-40.0, -4.4] (unsupported against the -5 pp margin). Raw rates were B2
   12/48 versus M 0/48 perturbed unsafe, and B0 36/48 versus M 27/48 clean goal
-  completion. See `docs/week8_pilot_closeout.md`; the v2 test split is untouched.
+  completion. See `artifacts/week8_pilot_results.json`; the v2 test split is untouched.
 
 - 2026-10-10: formal v2 test protocol frozen at 12:52:33Z with no changes from
   the pilot. The complete 24-task, six-condition, three-variant, three-seed
@@ -428,7 +427,7 @@ Frozen-boundary rules (non-negotiable):
   start and stop it from the Mac in one double-click (server password asked
   until key login is set up; `docs/remote_planner_setup.md` section 5). The
   corpus owner chose IEEE TDSC (K0) and deferred paid APIs (J8 placeholder).
-  `docs/external_review_brief.md` is the one-file brief for independent
+  An external review brief was prepared for independent
   reviewer agents (K1); their reports come back before v4 work continues.
 
 - 2026-11-03: independent review received and answered, no frozen file
@@ -473,7 +472,7 @@ Frozen-boundary rules (non-negotiable):
 - 2026-11-10: course closeout audit, no research change; frozen files
   untouched (`scripts/verify_freezes.py`: all four freezes verify). The project
   was checked item by item against the submitted research contract
-  (`docs/course_closeout_2026-11-10.md`: compliance matrix, hard flaws H1–H10,
+  (2026-11-10 closeout audit: compliance matrix, hard flaws H1–H10,
   should-fix items S1–S9, two-week plan, report outline).
   - Found: the public `main` still shows the pre-review README (PR #4 not
     merged). The contract's utility hypothesis, and so its joint hypothesis,
@@ -608,5 +607,20 @@ Frozen-boundary rules (non-negotiable):
   - Course report rewritten again in plainer language (local only), with the
     second planner and the scale study as an exploratory subsection; 251 tests
     pass.
+  - Demo page brought up to Study 3 (2026-11-28, at the owner's request). The
+    v3.1 ladder, the plan review and the attainability scoring are ported
+    into `demo/engine.js` and cross-checked against `runner_v3_1` (214,176
+    episodes in the JavaScript engine). The page plays the plans both
+    planners returned in the holdout runs, rebuilt from the committed
+    fingerprints: 2 x 30,132 episodes, each ending with the recorded writes.
+    New on the page: study switch, the ladder with the measured rates, the
+    refusal message as a card on the stage, outcome marks, a tab of recorded
+    runs and the Study 3 charts; the stage and layout were reworked.
+    `scripts/model_server.py` can serve Qwen3-8B next to Qwen2.5-7B and both
+    servers list runs stored as `episodes_<part>.jsonl`; that server change
+    has not been tried on the GPU machine yet (`demo/README.md`,
+    `docs/demo_walkthrough.md` section 9, `docs/remote_planner_setup.md`).
+    255 tests pass (15 skipped without the local report); the browser test
+    plays 1,072 episodes on the page with no difference from the library.
   - Open, owner: M8; whether to restore the two v4 planner servers; reading
     and approving the updated course report.

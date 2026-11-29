@@ -1,6 +1,6 @@
 # Related work and the narrowed contribution (2026-11-03) / 相关工作与收窄后的贡献
 
-This file updates §2 of `docs/week12_direction_review.md` (checked 2026-10-12).
+This file updates the earlier October 2026 literature check (checked 2026-10-12).
 
 - **Why.** The independent review (D-03) found five October 2026 preprints that the gap statement did not cover.
 - **How each was checked.** All five were confirmed on arXiv on 2026-11-03, and each characterization below comes from the paper's abstract page.

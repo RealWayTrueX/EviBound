@@ -22,6 +22,7 @@ Tailscale (100.72.39.67:8000, bearer token)
                               ▼
 Linux  scripts/serve_planner.py ── evibound.planner.LocalPlanner (bf16, one GPU)
                                 └─ /mnt/HDD-8T-0/evibound_yanke/runs/*/episodes.jsonl
+                                   and runs/*/episodes_<part>.jsonl (v3.1, second model, home sizes)
 ```
 
 Any OpenAI-compatible server with a bearer token works for the model calls
@@ -67,6 +68,32 @@ was used). Run only one of the two servers on port 8000.
 ```bash
 tmux new-session -d -s evibound_model_server 'cd /home/yanke/EviBound && source scripts/env.sh && CUDA_VISIBLE_DEVICES=1 python scripts/model_server.py --preload'
 ```
+
+**Second model (Qwen3-8B), added 2026-11-28.** `model_server.py` also offers
+the second model of the exploratory repeat when its weights are at
+`/mnt/HDD-8T-0/huggingface/models/Qwen3-8B` (the path `scripts/run_v3_1_model.sh`
+uses), or wherever `--model Qwen3-8B=PATH` points. The demo reaches it through
+the backend `linux-planner-qwen3` in `demo/backends.json` (智能体 / Agent →
+实时模型 / Live models). One model is kept in GPU memory: the first request for
+the other model releases the loaded one and loads the new one, which takes
+about a minute, so the backend's timeout is 900 s. Chat templates are rendered
+with reasoning mode off, as in the Qwen3 runs (`evibound.planner_models`); the
+Qwen2.5 template has no such switch. This part has been checked only with
+stand-ins for torch and fastapi (no GPU), **not yet on the GPU machine**: after
+updating the checkout there, start the server once and confirm that
+`GET /health` lists both models before relying on it in a talk. Both servers
+now also list the runs that write `episodes_<part>.jsonl` instead of one
+`episodes.jsonl` (the v3.1 holdout, the Qwen3 repeat and the home-size study),
+so the replay tab can pull their episodes.
+
+**第二个模型（Qwen3-8B，2026-11-28 新增）。** 权重放在
+`/mnt/HDD-8T-0/huggingface/models/Qwen3-8B`（或用 `--model Qwen3-8B=路径` 指定）时，
+`model_server.py` 会同时提供它，页面里选“智能体 → 实时模型 → UQ Linux GPU 机 · Qwen3-8B”。
+显存里一次只留一个模型，换模型时先释放再加载，大约一分钟。聊天模板按关闭 reasoning
+渲染，和 Qwen3 正式运行一致。这部分只在本地用替身库检查过，**还没有在 GPU 机上实测**：
+服务器更新代码后先启动一次，确认 `GET /health` 同时列出两个模型。两个服务现在也会列出
+用 `episodes_<part>.jsonl` 分片保存的运行（v3.1 holdout、Qwen3 重复实验、家庭规模实验），
+回放标签页可以直接拉取。
 
 ## 2. On the Mac / Mac 端
 

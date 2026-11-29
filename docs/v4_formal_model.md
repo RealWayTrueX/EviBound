@@ -1,7 +1,7 @@
 # Evidence-bound actuation: formal model (J1, draft) / 形式化模型（草稿）
 
-Status: draft for v4, 2026-11-03. It replaces the one-line predicate in
-`docs/week12_direction_review.md` §5, which lacked the lower age bound
+Status: draft for v4, 2026-11-03. It replaces the earlier one-line predicate
+draft, which lacked the lower age bound
 (review D-01). Each assumption is pinned by a test in
 `tests/test_formal_properties.py`; implementation references are to the frozen
 `src/evibound/backend.py`.

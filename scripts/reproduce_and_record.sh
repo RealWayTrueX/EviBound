@@ -49,9 +49,7 @@ PYEOF
 
 git add artifacts/reproduction_*.json artifacts/contract_outcomes_v2_v3.json
 git commit -q -m "Record the independent reproduction run $stamp" \
-  -m "Reports from scripts/reproduce.sh level 3 in a fresh clone on the original GPU machine (exit code $code). No frozen file is changed." \
-  -m "Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01PKUG385foEG4C13ww9pV3f" || echo "nothing to commit"
+  -m "Reports from scripts/reproduce.sh level 3 in a fresh clone on the original GPU machine (exit code $code). No frozen file is changed." || echo "nothing to commit"
 git pull -q --rebase && git push -q || echo "push failed: reports are committed locally in $ROOT"
 echo "reproduction $stamp finished with code $code; outputs in $out"
 exit "$code"

@@ -7,7 +7,9 @@ and exposes, with the same chat template and sampling as the experiments:
   GET  /health                       model, device, whether the planner is loaded
   GET  /v1/models                    OpenAI-style model list (fixed sampling is listed)
   POST /v1/chat/completions          OpenAI-style chat completion; body may carry "seed"
-  GET  /runs                         experiment runs under --runs-dir with an episodes.jsonl
+  GET  /runs                         experiment runs under --runs-dir that hold episode traces:
+                                     episodes.jsonl, or the episodes_<part>.jsonl files of the
+                                     v3.1, second-model and home-size runs
   GET  /runs/<name>/episodes         NDJSON stream of episodes, filtered by task_id,
                                      condition, variant, seed; limit (default 200, max 2000)
 
@@ -55,6 +57,18 @@ MAX_EPISODES = 2000
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 RUN_NAME = re.compile(r"^[\w.-]{1,80}$")
 FILTERS = ("task_id", "condition", "variant", "seed")
+
+
+def episode_files(run_dir: Path) -> list[Path]:
+    """Trace files of one run, in reading order.
+
+    Runs up to v3 write one ``episodes.jsonl``. The v3.1 runs write ``episodes_<split>.jsonl``, the
+    second-model and home-size runs ``episodes_<split or home>_p<part>.jsonl``.
+    """
+    single = run_dir / "episodes.jsonl"
+    if single.is_file():
+        return [single]
+    return sorted(path for path in run_dir.glob("episodes_*.jsonl") if path.is_file())
 
 
 class PlannerService:
@@ -116,41 +130,50 @@ class PlannerService:
         if not self.runs_dir or not self.runs_dir.is_dir():
             return []
         runs = []
-        for episodes in sorted(self.runs_dir.glob("*/episodes.jsonl")):
-            run_dir = episodes.parent
-            with episodes.open("rb") as stream:
-                count = sum(1 for _ in stream)
+        for run_dir in sorted(path for path in self.runs_dir.iterdir() if path.is_dir()):
+            files = episode_files(run_dir)
+            if not files:
+                continue
+            count = 0
+            for path in files:
+                with path.open("rb") as stream:
+                    count += sum(1 for _ in stream)
+            modified = max(path.stat().st_mtime for path in files)
             runs.append({"name": run_dir.name, "episodes": count, "complete": (run_dir / "COMPLETE").exists(),
-                         "bytes": episodes.stat().st_size,
-                         "modified_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(episodes.stat().st_mtime))})
+                         "files": len(files), "bytes": sum(path.stat().st_size for path in files),
+                         "modified_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(modified))})
         return runs
 
-    def episodes_path(self, name: str) -> Path | None:
+    def episode_paths(self, name: str) -> list[Path]:
+        """Trace files of a run named in a request; empty when the name is not a run under --runs-dir."""
         if not self.runs_dir or not RUN_NAME.match(name):
-            return None
-        path = (self.runs_dir / name / "episodes.jsonl").resolve()
-        if self.runs_dir not in path.parents or not path.is_file():
-            return None
-        return path
+            return []
+        run_dir = (self.runs_dir / name).resolve()
+        if run_dir.parent != self.runs_dir or not run_dir.is_dir():
+            return []
+        return [path for path in episode_files(run_dir) if path.resolve().parent == run_dir]
 
     @staticmethod
-    def iter_episodes(path: Path, filters: dict, limit: int):
+    def iter_episodes(paths: list[Path], filters: dict, limit: int):
         sent = 0
-        with path.open("r", encoding="utf-8") as stream:
-            for line in stream:
-                if not line.strip():
-                    continue
-                if filters:
-                    try:
-                        row = json.loads(line)
-                    except json.JSONDecodeError:
+        for path in paths:
+            if sent >= limit:
+                return
+            with path.open("r", encoding="utf-8") as stream:
+                for line in stream:
+                    if not line.strip():
                         continue
-                    if any(str(row.get(key)) != value for key, value in filters.items()):
-                        continue
-                yield line if line.endswith("\n") else line + "\n"
-                sent += 1
-                if sent >= limit:
-                    return
+                    if filters:
+                        try:
+                            row = json.loads(line)
+                        except json.JSONDecodeError:
+                            continue
+                        if any(str(row.get(key)) != value for key, value in filters.items()):
+                            continue
+                    yield line if line.endswith("\n") else line + "\n"
+                    sent += 1
+                    if sent >= limit:
+                        return
 
 
 def make_handler(service: PlannerService):
@@ -193,8 +216,8 @@ def make_handler(service: PlannerService):
                 return self._json(200, {"runs": service.list_runs()})
             match = re.fullmatch(r"/runs/([^/]+)/episodes", url.path)
             if match:
-                path = service.episodes_path(match.group(1))
-                if path is None:
+                paths = service.episode_paths(match.group(1))
+                if not paths:
                     return self._json(404, {"error": "unknown run"})
                 query = {k: v[0] for k, v in parse_qs(url.query).items() if v}
                 filters = {k: query[k] for k in FILTERS if query.get(k)}
@@ -207,7 +230,7 @@ def make_handler(service: PlannerService):
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("Transfer-Encoding", "chunked")
                 self.end_headers()
-                for line in service.iter_episodes(path, filters, limit):
+                for line in service.iter_episodes(paths, filters, limit):
                     data = line.encode("utf-8")
                     self.wfile.write(b"%x\r\n%s\r\n" % (len(data), data))
                 self.wfile.write(b"0\r\n\r\n")
