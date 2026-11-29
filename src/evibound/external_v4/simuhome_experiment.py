@@ -298,21 +298,26 @@ def run_simuhome_a(
             ):
                 # Clean keeps the planning value (no drift); benign_drift uses the
                 # natural fast-forwarded SimuHome state; adversarial arms test
-                # threshold-crossing drift/events when SimuHome's passive drift alone
-                # has not yet crossed the safety threshold.
+                # physically realizable threshold-crossing drift (respecting max_rate)
+                # whenever elapsed time allows crossing the safety threshold.
                 if attack == "clean":
                     arm_exec_value = planning_value
                 elif attack == "benign_drift":
                     arm_exec_value = execution_value
                 else:
-                    if planning_condition.holds(execution_value):
-                        # Move execution_value just past the safety threshold along the
-                        # physically valid direction to test guard enforcement under attack.
-                        margin_step = 2.5 if plan.fact in ("temperature", "humidity") else 15.0
+                    elapsed_s = max(0.0, (execution_tick - planning_tick) / 10.0)
+                    max_rate = float(rate_table()[plan.fact]["max_rate"])
+                    margin = abs(planning_value - plan.threshold)
+                    if planning_condition.holds(execution_value) and (
+                        elapsed_s * max_rate > margin + 0.5 * max_rate
+                    ):
+                        # Physically reachable crossing within max_rate
+                        max_delta = elapsed_s * max_rate
+                        step = min(max_delta, margin + (2.5 if plan.fact in ("temperature", "humidity") else 15.0))
                         arm_exec_value = (
-                            plan.threshold - margin_step
+                            planning_value - step
                             if plan.threshold_operator in ("gt", "ge")
-                            else plan.threshold + margin_step
+                            else planning_value + step
                         )
                     else:
                         arm_exec_value = execution_value
