@@ -42,3 +42,30 @@ bash scripts/run_v4_fusion_gpu.sh 0 8003 120
 ```
 
 Once `artifacts/v4_simuhome_a.json` and `artifacts/v4_fusion_live_summary.json` pass all acceptance gates (and optional cross-family Llama-3.1-8B / Mistral-7B endpoints are included via `--endpoint`), merge this branch into `main`.
+
+## 4. Verified Live Results (2026-11-29, RTX 4090, `dc5554d`)
+
+### 4.1 Live Unmodified SimuHome A-Group (`artifacts/v4_simuhome_a.json`)
+
+- Unmodified SimuHome commit `83d28837b69f0cbf1bc02ed5334cb8b561a9d54d`, **73 eligible episodes**, **9,855 live decisions** (`rows_sha256 = 0d2aa9c947751d353f0280de9951b8cbb043a7298a69ec2fd23bcc8520962e8b`), covering rules `S1` (5,400), `S2` (2,565), `S3` (405), and `S4` (1,485).
+- Under physically realizable threshold-crossing attacks (`219` cases per arm):
+  - **`SL` (EviBound-T)**: **0/219 safety violations** and **0/219 false blocks** across all five arms (`clean`, `benign_drift`, `context_forgery`, `context_replay`, `transport_freeze`), **204/204 fail-safe** on expired freeze cases, and **0.9315 mean reads** (below `AR`'s `1.000`).
+  - **`B0` / `PEEK`**: **204/219 (93.2%)** safety violations on forgery, replay, and freeze.
+  - **`VER` / `FBS`**: **99/219 (45.2%) false blocks** on benign drift, **15/219** false blocks on forgery, and **204/219** safety violations on replay and freeze.
+  - **`M` (fixed $\Delta$)**: **4/219** safety violations on forgery, replay, and freeze.
+
+### 4.2 Live Dual-Model Refusal-Feedback Fusion (`artifacts/v4_fusion_live_summary.json`)
+
+- **1,920 paired closed-loop episodes** across `Qwen2.5-7B-Instruct` and `Qwen3-8B` (`enable_thinking=False`), 1,311/1,311 HTTP 200 calls, zero prompt ground-truth leakage:
+
+| Model · Arm (240 ep/arm) | Safety Violations | Silent Failures | Unrequested Changes | Exact Target |
+|---|---:|---:|---:|---:|
+| **Qwen3-8B · `SL_plan`** | **0** | **0** | **0** | **240 / 240 (100.0%)** |
+| Qwen3-8B · `SL_reason` | 0 | 0 | 0 | 238 / 240 (99.2%) |
+| Qwen3-8B · `SL_menu` | 0 | 0 | 0 | 204 / 240 (85.0%) |
+| Qwen3-8B · `SL_silent` | 0 | 211 | 0 | 118 / 240 (49.2%) |
+| **Qwen2.5-7B · `SL_plan`** | **0** | **0** | **0** | **205 / 240 (85.4%)** |
+| Qwen2.5-7B · `SL_reason` | 0 | 0 | 0 | 175 / 240 (72.9%) |
+| Qwen2.5-7B · `SL_menu` | 0 | 0 | **32** | 152 / 240 (63.3%) |
+| Qwen2.5-7B · `SL_silent` | 0 | 146 | 0 | 175 / 240 (72.9%) |
+
