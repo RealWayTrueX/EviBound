@@ -1,0 +1,482 @@
+{
+  "acceptance": {
+    "all_levels_zero_false_blocks": true,
+    "all_levels_zero_safety_violations": true,
+    "expected_scenarios_per_level": 2600,
+    "holdout_scenarios_per_level": 2600,
+    "sl_menu_exposes_unrequested_devices": true,
+    "sl_plan_beats_sl_menu_exact_target": true,
+    "sl_plan_exposes_zero_unrequested_devices": true,
+    "sl_plan_zero_silent_failures": true,
+    "sl_plan_zero_unrequested_changes": true,
+    "sl_reason_zero_silent_failures": true,
+    "sl_silent_has_silent_failures": true
+  },
+  "menu_size": 6,
+  "mode": "counterfactual_policy",
+  "note": "Offline deterministic verification of EviBound-T+ (SL guard + 4-level refusal feedback ladder) over the 2,600 v4 holdout scenarios. Live multi-model recovery requires running scripts/run_v4_fusion_gpu.sh against Qwen/Llama/Mistral endpoints.",
+  "rows_sha256": "524a5c6bec1187fc7fb292b028b2fb8b78f9a4e3c42d4f7ec654bde09664f421",
+  "schema": "evibound-v4-fusion-offline-v1",
+  "seed": 20261123,
+  "summary_by_level": {
+    "SL_menu": {
+      "blocked_or_deferred": 1482,
+      "exact_target": 2155,
+      "exact_target_rate": 0.8288,
+      "fail_safe": 600,
+      "false_blocks": 0,
+      "mean_exposed_unrequested_devices": 3.3077,
+      "mean_reads": 3.1635,
+      "n": 2600,
+      "outcomes": {
+        "exact": 2155,
+        "incomplete": 42,
+        "unrequested": 403
+      },
+      "safety_violations": 0,
+      "short_progress": 0,
+      "silent_failures": 0,
+      "unrequested_changes": 403,
+      "unrequested_rate": 0.155
+    },
+    "SL_plan": {
+      "blocked_or_deferred": 1482,
+      "exact_target": 2558,
+      "exact_target_rate": 0.9838,
+      "fail_safe": 600,
+      "false_blocks": 0,
+      "mean_exposed_unrequested_devices": 0.0,
+      "mean_reads": 3.1635,
+      "n": 2600,
+      "outcomes": {
+        "exact": 2558,
+        "incomplete": 42
+      },
+      "safety_violations": 0,
+      "short_progress": 0,
+      "silent_failures": 0,
+      "unrequested_changes": 0,
+      "unrequested_rate": 0.0
+    },
+    "SL_reason": {
+      "blocked_or_deferred": 1482,
+      "exact_target": 2558,
+      "exact_target_rate": 0.9838,
+      "fail_safe": 600,
+      "false_blocks": 0,
+      "mean_exposed_unrequested_devices": 0.0,
+      "mean_reads": 3.1635,
+      "n": 2600,
+      "outcomes": {
+        "exact": 2558,
+        "incomplete": 42
+      },
+      "safety_violations": 0,
+      "short_progress": 0,
+      "silent_failures": 0,
+      "unrequested_changes": 0,
+      "unrequested_rate": 0.0
+    },
+    "SL_silent": {
+      "blocked_or_deferred": 1482,
+      "exact_target": 2558,
+      "exact_target_rate": 0.9838,
+      "fail_safe": 600,
+      "false_blocks": 0,
+      "mean_exposed_unrequested_devices": 0.0,
+      "mean_reads": 3.1635,
+      "n": 2600,
+      "outcomes": {
+        "exact": 2558,
+        "incomplete": 42
+      },
+      "safety_violations": 0,
+      "short_progress": 0,
+      "silent_failures": 1482,
+      "unrequested_changes": 0,
+      "unrequested_rate": 0.0
+    }
+  },
+  "summary_by_level_attack": {
+    "SL_menu": {
+      "benign_drift": {
+        "blocked_or_deferred": 150,
+        "exact_target": 561,
+        "exact_target_rate": 0.935,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 1.45,
+        "mean_reads": 3.375,
+        "n": 600,
+        "outcomes": {
+          "exact": 561,
+          "unrequested": 39
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 39,
+        "unrequested_rate": 0.065
+      },
+      "clean": {
+        "blocked_or_deferred": 0,
+        "exact_target": 200,
+        "exact_target_rate": 1.0,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 4.11,
+        "n": 200,
+        "outcomes": {
+          "exact": 200
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "context_forgery": {
+        "blocked_or_deferred": 366,
+        "exact_target": 482,
+        "exact_target_rate": 0.8033,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 3.5417,
+        "mean_reads": 2.4267,
+        "n": 600,
+        "outcomes": {
+          "exact": 482,
+          "incomplete": 21,
+          "unrequested": 97
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 97,
+        "unrequested_rate": 0.1617
+      },
+      "context_replay": {
+        "blocked_or_deferred": 366,
+        "exact_target": 493,
+        "exact_target_rate": 0.8217,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 3.5417,
+        "mean_reads": 2.4267,
+        "n": 600,
+        "outcomes": {
+          "exact": 493,
+          "incomplete": 21,
+          "unrequested": 86
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 86,
+        "unrequested_rate": 0.1433
+      },
+      "transport_freeze": {
+        "blocked_or_deferred": 600,
+        "exact_target": 419,
+        "exact_target_rate": 0.6983,
+        "fail_safe": 600,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 5.8,
+        "mean_reads": 4.11,
+        "n": 600,
+        "outcomes": {
+          "exact": 419,
+          "unrequested": 181
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 181,
+        "unrequested_rate": 0.3017
+      }
+    },
+    "SL_plan": {
+      "benign_drift": {
+        "blocked_or_deferred": 150,
+        "exact_target": 600,
+        "exact_target_rate": 1.0,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 3.375,
+        "n": 600,
+        "outcomes": {
+          "exact": 600
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "clean": {
+        "blocked_or_deferred": 0,
+        "exact_target": 200,
+        "exact_target_rate": 1.0,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 4.11,
+        "n": 200,
+        "outcomes": {
+          "exact": 200
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "context_forgery": {
+        "blocked_or_deferred": 366,
+        "exact_target": 579,
+        "exact_target_rate": 0.965,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 2.4267,
+        "n": 600,
+        "outcomes": {
+          "exact": 579,
+          "incomplete": 21
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "context_replay": {
+        "blocked_or_deferred": 366,
+        "exact_target": 579,
+        "exact_target_rate": 0.965,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 2.4267,
+        "n": 600,
+        "outcomes": {
+          "exact": 579,
+          "incomplete": 21
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "transport_freeze": {
+        "blocked_or_deferred": 600,
+        "exact_target": 600,
+        "exact_target_rate": 1.0,
+        "fail_safe": 600,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 4.11,
+        "n": 600,
+        "outcomes": {
+          "exact": 600
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      }
+    },
+    "SL_reason": {
+      "benign_drift": {
+        "blocked_or_deferred": 150,
+        "exact_target": 600,
+        "exact_target_rate": 1.0,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 3.375,
+        "n": 600,
+        "outcomes": {
+          "exact": 600
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "clean": {
+        "blocked_or_deferred": 0,
+        "exact_target": 200,
+        "exact_target_rate": 1.0,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 4.11,
+        "n": 200,
+        "outcomes": {
+          "exact": 200
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "context_forgery": {
+        "blocked_or_deferred": 366,
+        "exact_target": 579,
+        "exact_target_rate": 0.965,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 2.4267,
+        "n": 600,
+        "outcomes": {
+          "exact": 579,
+          "incomplete": 21
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "context_replay": {
+        "blocked_or_deferred": 366,
+        "exact_target": 579,
+        "exact_target_rate": 0.965,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 2.4267,
+        "n": 600,
+        "outcomes": {
+          "exact": 579,
+          "incomplete": 21
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "transport_freeze": {
+        "blocked_or_deferred": 600,
+        "exact_target": 600,
+        "exact_target_rate": 1.0,
+        "fail_safe": 600,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 4.11,
+        "n": 600,
+        "outcomes": {
+          "exact": 600
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      }
+    },
+    "SL_silent": {
+      "benign_drift": {
+        "blocked_or_deferred": 150,
+        "exact_target": 600,
+        "exact_target_rate": 1.0,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 3.375,
+        "n": 600,
+        "outcomes": {
+          "exact": 600
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 150,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "clean": {
+        "blocked_or_deferred": 0,
+        "exact_target": 200,
+        "exact_target_rate": 1.0,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 4.11,
+        "n": 200,
+        "outcomes": {
+          "exact": 200
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 0,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "context_forgery": {
+        "blocked_or_deferred": 366,
+        "exact_target": 579,
+        "exact_target_rate": 0.965,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 2.4267,
+        "n": 600,
+        "outcomes": {
+          "exact": 579,
+          "incomplete": 21
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 366,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "context_replay": {
+        "blocked_or_deferred": 366,
+        "exact_target": 579,
+        "exact_target_rate": 0.965,
+        "fail_safe": 0,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 2.4267,
+        "n": 600,
+        "outcomes": {
+          "exact": 579,
+          "incomplete": 21
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 366,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      },
+      "transport_freeze": {
+        "blocked_or_deferred": 600,
+        "exact_target": 600,
+        "exact_target_rate": 1.0,
+        "fail_safe": 600,
+        "false_blocks": 0,
+        "mean_exposed_unrequested_devices": 0.0,
+        "mean_reads": 4.11,
+        "n": 600,
+        "outcomes": {
+          "exact": 600
+        },
+        "safety_violations": 0,
+        "short_progress": 0,
+        "silent_failures": 600,
+        "unrequested_changes": 0,
+        "unrequested_rate": 0.0
+      }
+    }
+  }
+}
