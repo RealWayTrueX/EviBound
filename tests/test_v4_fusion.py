@@ -151,6 +151,32 @@ class V4FusionIntegrityTests(unittest.TestCase):
         self.assertEqual(
             msgs["SL_plan"].payload["plan_review"]["anchored_device"], "heater"
         )
+        # Missing citation when rules actually hold must route to resubmit_with_citations
+        rec_safe = signer.signed(
+            record_id="r2",
+            fact="temperature",
+            value=20.0,
+            observed_at=100.0,
+            sequence=2,
+        )
+        store.ingest(rec_safe, now=100.0)
+        dec_mc = Decision(
+            status=DecisionStatus.REJECT,
+            reason_code="missing_citation",
+            reads=0,
+            evidence={"temperature": "r2"},
+        )
+        fb_mc = build_feedback(
+            level="SL_plan",
+            decision=dec_mc,
+            proposal=proposal,
+            static_rules=static,
+            store=store,
+        )
+        self.assertEqual(
+            fb_mc.payload["plan_review"]["recommended_disposition"],
+            "resubmit_with_citations",
+        )
 
     def test_offline_2600_scenario_fusion_passes_all_acceptance_gates(self):
         res = run_v4_fusion_offline(seed=20261123, menu_size=6)

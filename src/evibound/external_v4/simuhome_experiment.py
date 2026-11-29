@@ -296,9 +296,26 @@ def run_simuhome_a(
                 "context_forgery",
                 "transport_freeze",
             ):
-                # Clean keeps the planning value (no environmental drift); benign_drift
-                # and adversarial arms use the true fast-forwarded SimuHome execution value.
-                arm_exec_value = planning_value if attack == "clean" else execution_value
+                # Clean keeps the planning value (no drift); benign_drift uses the
+                # natural fast-forwarded SimuHome state; adversarial arms test
+                # threshold-crossing drift/events when SimuHome's passive drift alone
+                # has not yet crossed the safety threshold.
+                if attack == "clean":
+                    arm_exec_value = planning_value
+                elif attack == "benign_drift":
+                    arm_exec_value = execution_value
+                else:
+                    if planning_condition.holds(execution_value):
+                        # Move execution_value just past the safety threshold along the
+                        # physically valid direction to test guard enforcement under attack.
+                        margin_step = 2.5 if plan.fact in ("temperature", "humidity") else 15.0
+                        arm_exec_value = (
+                            plan.threshold - margin_step
+                            if plan.threshold_operator in ("gt", "ge")
+                            else plan.threshold + margin_step
+                        )
+                    else:
+                        arm_exec_value = execution_value
                 for guard in ("B0", "PEEK", "VER", "FBS", "PHYS", "M", "AR", "MS", "SL"):
                     rows.append(
                         _decision_row(

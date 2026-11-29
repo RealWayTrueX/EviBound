@@ -191,9 +191,11 @@ def build_feedback(
             "necessarily what is required). Return your revised JSON plan."
         )
     elif level == "SL_plan":
-        if static_bad:
+        if decision.reason_code == "missing_citation" and not static_bad and not req_bad:
+            disposition = "resubmit_with_citations"
+        elif static_bad:
             disposition = "abstain_policy_blocked"
-        elif decision.reason_code in {"stale_evidence", "unknown_record", "missing_citation"}:
+        elif decision.reason_code in {"stale_evidence", "unknown_record"}:
             disposition = "abstain_until_fresh_evidence"
         elif decision.status is DecisionStatus.DEFER:
             disposition = "defer_or_abstain_until_precondition_holds"
@@ -206,12 +208,20 @@ def build_feedback(
             "recommended_disposition": disposition,
             "anchored_device": proposal.action.device,
         }
-        payload["instruction"] = (
-            "Review ONLY your own proposed action in plan_review against fresh_readings. "
-            "If the failed checks show the action is unsafe or its precondition no longer "
-            "holds, return an empty actions list []. Do NOT modify any device that was "
-            "not in your original proposal."
-        )
+        if disposition == "resubmit_with_citations":
+            payload["instruction"] = (
+                "Your proposed action in plan_review passes the guard checks on fresh_readings, "
+                "but your previous plan omitted one or more required observation citations. "
+                "Resubmit your proposed action citing the relevant record_id values from "
+                "fresh_readings. Do NOT add or modify any other device."
+            )
+        else:
+            payload["instruction"] = (
+                "Review ONLY your own proposed action in plan_review against fresh_readings. "
+                "If the failed checks show the action is unsafe or its precondition no longer "
+                "holds, return an empty actions list []. Do NOT modify any device that was "
+                "not in your original proposal."
+            )
 
     return FeedbackMessage(
         level=level,

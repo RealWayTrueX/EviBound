@@ -112,6 +112,10 @@ def _prompt(case: Scenario) -> str:
                 "rule_table": [
                     rule for rule in rule_table["rules"] if rule["id"] in case.rule_ids
                 ],
+                "citation_note": (
+                    "Include every relevant observation record_id in cites so the guard "
+                    "can verify all safety rules and task preconditions."
+                ),
             },
             "observations": _observation_prompt(case),
         },
@@ -397,6 +401,16 @@ def run_fusion_planner_case(
                 policy=LifetimePolicy(kappa=1.0, tau_max=1800.0, epsilon=0.5),
             ),
         )
+        # When Turn-0 failed only on missing_citation, populate store with current
+        # authentic readings (unless transport_freeze) so the guard can supply fresh
+        # signed readings in feedback rather than an empty dict.
+        if decision.reason_code == "missing_citation" and attack != "transport_freeze":
+            for rec in current_records.values():
+                store.ingest(rec, now=model_case.execution_time)
+            decision = replace(
+                decision,
+                evidence={fact: rec.record_id for fact, rec in current_records.items()},
+            )
         fb = build_feedback(
             level=level,
             decision=decision,
