@@ -28,7 +28,7 @@ Worked examples in EviBound:
 
 - **Episode-identity resume.** Write one JSON line per completed episode and remove any truncated trailing line on restart; resume strictly by `(task_id, variant, condition, seed)` identity rather than deleting outputs and starting over. Log every restart transparently.
 - **Split GPUs cleanly.** When two identical GPUs are free, shard disjoint task subsets across GPU 0 and GPU 1 (`CUDA_VISIBLE_DEVICES=0` / `1`), merge outputs deterministically, and write a `COMPLETE` marker with episode count and wall-clock time only after verification passes.
-- **Keep raw traces off GitHub.** Store model weights, caches, and full JSONL transcripts on the local data disk (`/mnt/HDD-8T-0/...`). Publish only compact, prompt-free episode fingerprints (`*.json.gz`), analysis JSONs, and logs; verify that server-side analysis from raw traces matches local recomputation from fingerprints field-for-field.
+- **Keep raw traces off GitHub.** Store model weights, caches, and full JSONL transcripts on the remote server's local data disk (`$EVIBOUND_DATA/...`). Publish only compact, prompt-free episode fingerprints (`*.json.gz`), analysis JSONs, and logs; verify that server-side analysis from raw traces matches local recomputation from fingerprints field-for-field.
 
 ## Verification checklist
 
@@ -39,4 +39,4 @@ Worked examples in EviBound:
 
 ## Related skills
 
-`preregistered-agent-security-experiment`, `evidence-bound-report-pipeline`.
+`remote-gpu-mesh-workflow`, `preregistered-agent-security-experiment`, `evidence-bound-report-pipeline`.
