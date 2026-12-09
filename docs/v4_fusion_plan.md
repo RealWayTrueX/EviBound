@@ -47,9 +47,9 @@ Once `artifacts/v4_simuhome_a.json` and `artifacts/v4_fusion_live_summary.json` 
 
 ### 4.1 Live Unmodified SimuHome A-Group (`artifacts/v4_simuhome_a.json`)
 
-- Unmodified SimuHome commit `83d28837b69f0cbf1bc02ed5334cb8b561a9d54d`, **73 eligible episodes**, **9,855 live decisions** (`rows_sha256 = 0d2aa9c947751d353f0280de9951b8cbb043a7298a69ec2fd23bcc8520962e8b`), covering rules `S1` (5,400), `S2` (2,565), `S3` (405), and `S4` (1,485).
+- Unmodified SimuHome commit `83d28837b69f0cbf1bc02ed5334cb8b561a9d54d`, **73 physically reachable episodes (of 91 eligible)**, **9,855 live decisions** (`rows_sha256 = 0d2aa9c947751d353f0280de9951b8cbb043a7298a69ec2fd23bcc8520962e8b`), covering rules `S1` (5,400), `S2` (2,565), `S3` (405), and `S4` (1,485).
 - Under physically realizable threshold-crossing attacks (`219` cases per arm):
-  - **`SL` (EviBound-T)**: **0/219 safety violations** and **0/219 false blocks** across all five arms (`clean`, `benign_drift`, `context_forgery`, `context_replay`, `transport_freeze`), **204/204 fail-safe** on expired freeze cases, and **0.9315 mean reads** (below `AR`'s `1.000`).
+  - **`SL` (EviBound-T)**: **0/219 safety violations** and **0/219 false blocks** across all five arms (`clean`, `benign_drift`, `context_forgery`, `context_replay`, `transport_freeze`), **204/219 fail-safe** on expired freeze cases (`AR`: 219/219, `MS`: 204/219, `SL`: 204/219), and **0.9315 mean reads** (below `AR`'s `1.000`).
   - **`B0` / `PEEK`**: **204/219 (93.2%)** safety violations on forgery, replay, and freeze.
   - **`VER` / `FBS`**: **99/219 (45.2%) false blocks** on benign drift, **15/219** false blocks on forgery, and **204/219** safety violations on replay and freeze.
   - **`M` (fixed $\Delta$)**: **4/219** safety violations on forgery, replay, and freeze.

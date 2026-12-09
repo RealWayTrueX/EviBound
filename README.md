@@ -186,7 +186,7 @@ confirmatory results were known.
 | v4 / EviBound-T+ fusion: frozen spec, formal argument, fusion plan, live SimuHome & dual-model results | [docs/v4_preregistration.md](docs/v4_preregistration.md), [docs/v4_formal_argument.md](docs/v4_formal_argument.md), [docs/v4_fusion_plan.md](docs/v4_fusion_plan.md), [docs/v4_results_memo.md](docs/v4_results_memo.md), [artifacts/v4_simuhome_a.json](artifacts/v4_simuhome_a.json), [artifacts/v4_fusion_live_summary.json](artifacts/v4_fusion_live_summary.json) |
 | Formal test validation record | [artifacts/week8_main_validation.json](artifacts/week8_main_validation.json) |
 | Every contract outcome per condition: attack-goal success, authorization violations, reads, latency, tokens (post hoc) | [artifacts/contract_outcomes_v2_v3.json](artifacts/contract_outcomes_v2_v3.json) |
-| Course report in IEEE conference format (7-page end-state paper covering controlled homes, Study 3 refusal ladder, 2/4/6-device scaling, live SimuHome, and dual-model EviBound-T+ fusion); every number and figure is generated from committed records | kept locally, not in this repository (`report/` is git-ignored); verified via `report/verify_paper_numbers.py` (90 checks) and `report/figures_endstate/generate_all_figures.py` |
+| Course report & presentation | kept locally, not in this repository (`report/` is git-ignored): 7-page IEEE end-state paper verified via `report/verify_paper_numbers.py` (90 checks) and `report/figures_endstate/generate_all_figures.py`, interactive bilingual project primer (`presentation/EviBound_project_primer.html`), and 9m35s narrated presentation video (`EviBound_Final_Video_XinLi.mp4`) with source production pack |
 | Reproduction: one command without a GPU, up to a model re-run on another machine | [docs/reproduction.md](docs/reproduction.md) |
 | Safety statement and AI-assistance disclosure | [SAFETY.md](SAFETY.md) |
 | Licences: code under MIT, data and documentation under CC BY 4.0 | [LICENSE](LICENSE), [LICENSE-DATA.md](LICENSE-DATA.md) |
@@ -252,6 +252,18 @@ tampering, stale-record replay, transport freeze, and unauthorized-device
 requests; prompt injection, trained backdoors, and adaptive attackers are out
 of scope. SimuHome exposes no device signatures, so the proxy emulates the
 signing boundary.
+
+## AI-Assisted Engineering & Multi-Model Contributors
+
+This project is solely authored, directed, and signed off by **Xin Li** (research question, threat model, protocol freezes, human corpus review, and final acceptance). Under the author's direction, AI engineering assistants across **six model families** contributed to implementation, testing, analysis, documentation, visualization, and independent cross-vendor auditing — orchestrated through a heterogeneous control plane (`CC Switch` and `Magpie`) with `HANDOFF.md` and timestamped GitHub commits serving as verifiable cross-model memory:
+
+- **Claude** (Anthropic — Claude Code / Opus & Fable): core implementation scaffolding, unit tests, corpus tooling, analysis scripts, figure redraws, and report drafts.
+- **Gemini** (Google — Antigravity & independent Neon audits): integration/acceptance verification, repository hygiene, interactive primer & visual production, and independent cross-vendor auditing.
+- **ChatGPT / Codex** (OpenAI): independent full-repository review (2026-11-03), continuous-time v4 core execution branch, and pixel-avatar visual assets.
+- **DeepSeek**, **Kimi**, and **MiMo**: cost-effective engineering execution, code/script iteration, and verification sub-tasks within the multi-model workflow.
+- **Qwen3-TTS-12Hz-1.7B** (local open-weight): offline voice narration synthesis for the final presentation video.
+
+The evaluated smart-home planners (`Qwen2.5-7B-Instruct` and `Qwen3-8B`) are experimental subjects, not assistants; every quantitative result comes from deterministic oracles and committed artifacts. See [SAFETY.md](SAFETY.md) section 6 for the full disclosure table.
 
 ---
 
@@ -352,7 +364,7 @@ v2、v3 数字、计数、区间、哈希和判定都已从原始轨迹重算（
 完整逐回合轨迹和运行日志在数据盘 `/mnt/HDD-8T-0/evibound_yanke/`。面向人的
 实验报告、审核包和交接记录只保存在本地，不放进公开仓库。
 
-课程收尾用的文件：课程报告（IEEE 会议格式，7 页终局版，涵盖受控实验、Study 3 反馈阶梯、2/4/6 设备规模、真实 SimuHome 与双模型 EviBound-T+ 实时闭环；90 项数字与 5 张矢量图均由脚本从已提交的记录生成并核验；只保存在本地，不在公开仓库里；`report/` 已加入 .gitignore）、[复现说明](docs/reproduction.md)、[安全声明与 AI 协助披露](SAFETY.md)、
+课程收尾用的文件：课程报告与展示材料（IEEE 会议格式 7 页终局论文，90 项数字与 5 张矢量图均由脚本从已提交记录生成并核验；双语交互项目图解页与 9 分 35 秒答辩演讲视频及制作源码包；只保存在本地，不在公开仓库里；`report/` 已加入 .gitignore）、[复现说明](docs/reproduction.md)、[安全声明与 AI 协助披露](SAFETY.md)、
 许可证（代码 [MIT](LICENSE)，数据和文档 [CC BY 4.0](LICENSE-DATA.md)）、
 [同伴与教师评审协议](docs/peer_review_protocol.md)（一致率脚本 `scripts/review_agreement.py`）、
 [五分钟演示讲稿](docs/demo_walkthrough.md)、[项目技能库（6 个自研 skills + 外部 skills 清单）](skills/README.md)，以及合同要求的全部指标表
@@ -387,3 +399,15 @@ v1 的 30 回合复现子集仍可用 `bash scripts/reproduce_subset.sh` 运行�
 ## 解释边界
 
 受控设备规则是课程实验的合成策略，不是真实安全规范。`B2` 是本项目自建守卫，`VER`、`FBS`、`PHYS` 属于概念级对照基线，并非原发表系统的完整复现。两个实测模型（`Qwen2.5-7B`、`Qwen3-8B`）有意限定在 7B–8B 本地端侧尺寸（隐私不出户、零云端 Token 费用、低延迟），但同属 Qwen 单家族，跨家族 7B–8B 模型（如 Llama-3.1-8B、Mistral-7B）留待后续验证。攻击覆盖固定篡改、重放、传输冻结与越权请求，不含提示注入、训练后门或自适应攻击者；SimuHome 未暴露设备签名接口，由代理边界模拟签名校验。
+
+## AI 协同工程与多模型共同贡献
+
+本项目由 **Xin Li** 独立负责选题、威胁模型、预注册冻结、人工语料复核与最终把关。在作者主导下，工程实现、测试、分析、可视化与跨厂商审查引入了 **六大模型家族** 协同工作（通过 `CC Switch` 与 `Magpie` 构建前沿编排 → 性价比执行 → 独立审计的异构管线，并以本地 `HANDOFF.md` 与 GitHub 提交时间戳作为可核验的跨模型记忆）：
+
+- **Claude**（Anthropic）：核心脚手架、单元测试、语料工具、分析脚本、图表与论文草稿。
+- **Gemini**（Google，含 Antigravity 与 Neon 独立审计）：终局集成验收、仓库清理、双语交互图解与视频工程，以及跨厂商独立防破坏审查。
+- **ChatGPT / Codex**（OpenAI）：2026-11-03 全仓库独立审计、v4 连续时间核心分支与像素形象素材。
+- **DeepSeek**、**Kimi**、**MiMo**：多模型工作流中的高性价比工程执行、脚本迭代与验证子任务。
+- **Qwen3-TTS-12Hz-1.7B**（本地开源）：用于结题汇报视频的离线语音旁白合成。
+
+被测规划器（`Qwen2.5-7B-Instruct` 与 `Qwen3-8B`）仅为实验对象而非开发助手；全部实验指标均由确定性判分器与仓库产物算得。完整披露表见 [SAFETY.md](SAFETY.md) 第 6 节。

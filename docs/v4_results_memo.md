@@ -154,3 +154,9 @@ python3 scripts/run_v4_planner.py
 The machine-readable core result is `artifacts/v4_core_results.json`. The raw
 C1 and C2 row streams are represented by their SHA-256 digests in that file
 and can be regenerated deterministically from the frozen source.
+
+> **End-state note (post-PR #5 fusion):** `artifacts/v4_prereg_freeze.json`
+> pins the 2026-11-24 pre-fusion v4 core before the prompt-leak and physical
+> `max_rate` harness fixes (`ec6c162`–`cc3bfbd`, see `docs/v4_fusion_plan.md`).
+> On `main`, offline end-state verification uses `bash scripts/reproduce.sh` and
+> `PYTHONPATH=src:. python3 -m unittest tests/test_external_v4.py tests/test_external_v4_results.py tests/test_v4_fusion.py`.
