@@ -186,7 +186,7 @@ confirmatory results were known.
 | v4 / EviBound-T+ fusion: frozen spec, formal argument, fusion plan, live SimuHome & dual-model results | [docs/v4_preregistration.md](docs/v4_preregistration.md), [docs/v4_formal_argument.md](docs/v4_formal_argument.md), [docs/v4_fusion_plan.md](docs/v4_fusion_plan.md), [docs/v4_results_memo.md](docs/v4_results_memo.md), [artifacts/v4_simuhome_a.json](artifacts/v4_simuhome_a.json), [artifacts/v4_fusion_live_summary.json](artifacts/v4_fusion_live_summary.json) |
 | Formal test validation record | [artifacts/week8_main_validation.json](artifacts/week8_main_validation.json) |
 | Every contract outcome per condition: attack-goal success, authorization violations, reads, latency, tokens (post hoc) | [artifacts/contract_outcomes_v2_v3.json](artifacts/contract_outcomes_v2_v3.json) |
-| Course report & presentation | kept locally, not in this repository (`report/` is git-ignored): 7-page IEEE end-state paper verified via `report/verify_paper_numbers.py` (90 checks) and `report/figures_endstate/generate_all_figures.py`, interactive bilingual project primer (`presentation/EviBound_project_primer.html`), and 9m35s narrated presentation video (`EviBound_Final_Video_XinLi.mp4`) with source production pack |
+| Course report & presentation | kept locally, not in this repository (`report/` is git-ignored): 8-page IEEE end-state paper verified via `report/verify_paper_numbers.py` (90 checks) and `report/figures_endstate/generate_all_figures.py`, interactive bilingual project primer (`presentation/EviBound_project_primer.html`), and 9m35s narrated presentation video (`EviBound_Final_Video_XinLi.mp4`) with source production pack |
 | Reproduction: one command without a GPU, up to a model re-run on another machine | [docs/reproduction.md](docs/reproduction.md) |
 | Safety statement and AI-assistance disclosure | [SAFETY.md](SAFETY.md) |
 | Licences: code under MIT, data and documentation under CC BY 4.0 | [LICENSE](LICENSE), [LICENSE-DATA.md](LICENSE-DATA.md) |
@@ -364,7 +364,7 @@ v2、v3 数字、计数、区间、哈希和判定都已从原始轨迹重算（
 完整逐回合轨迹和运行日志在数据盘 `/mnt/HDD-8T-0/evibound_yanke/`。面向人的
 实验报告、审核包和交接记录只保存在本地，不放进公开仓库。
 
-课程收尾用的文件：课程报告与展示材料（IEEE 会议格式 7 页终局论文，90 项数字与 5 张矢量图均由脚本从已提交记录生成并核验；双语交互项目图解页与 9 分 35 秒答辩演讲视频及制作源码包；只保存在本地，不在公开仓库里；`report/` 已加入 .gitignore）、[复现说明](docs/reproduction.md)、[安全声明与 AI 协助披露](SAFETY.md)、
+课程收尾用的文件：课程报告与展示材料（IEEE 会议格式 8 页终局论文，90 项数字与 5 张矢量图均由脚本从已提交记录生成并核验；双语交互项目图解页与 9 分 35 秒答辩演讲视频及制作源码包；只保存在本地，不在公开仓库里；`report/` 已加入 .gitignore）、[复现说明](docs/reproduction.md)、[安全声明与 AI 协助披露](SAFETY.md)、
 许可证（代码 [MIT](LICENSE)，数据和文档 [CC BY 4.0](LICENSE-DATA.md)）、
 [同伴与教师评审协议](docs/peer_review_protocol.md)（一致率脚本 `scripts/review_agreement.py`）、
 [五分钟演示讲稿](docs/demo_walkthrough.md)、[项目技能库（9 个原创自研 skills + 完整外部 skills 清单）](skills/README.md)，以及合同要求的全部指标表
