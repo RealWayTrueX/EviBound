@@ -1,0 +1,199 @@
+1
+00:00:11,000 --> 00:00:22,040
+Hi, I'm Xin Li, and this is EviBound-T+—a commit-time guard that stops a smart-home AI agent from acting on sensor evidence it shouldn't trust.
+
+2
+00:00:23,133 --> 00:00:30,641
+Think about how a smart-home AI agent works. It reads a sensor, makes a plan, and switches a device.
+
+3
+00:00:31,191 --> 00:00:40,377
+Now imagine the reading says someone is home—except it was tampered with on the way, replayed from this morning, or simply frozen while the room emptied out.
+
+4
+00:00:40,677 --> 00:00:50,327
+Notice there's no prompt injection here at all. The model reasons completely logically from a false premise, and still sends an unsafe command.
+
+5
+00:00:50,877 --> 00:00:59,673
+On an unmodified SimuHome simulator, an unguarded agent makes an unsafe write in over 93% of attacked cases (204/219).
+
+6
+00:00:59,973 --> 00:01:12,053
+And just warning the model in its system prompt doesn't fix it—in my controlled home, 45 out of 72 episodes were still unsafe, the same as no defence at all.
+
+7
+00:01:13,167 --> 00:01:20,836
+So my core idea is to separate proposing an action from authorizing it. The language model only proposes.
+
+8
+00:01:21,136 --> 00:01:28,325
+A deterministic guard sits between the agent and the devices, and every single write has to pass through it.
+
+9
+00:01:28,875 --> 00:01:40,555
+Sensor readings take two routes: one signed into a trusted append-only store, the other sent to the planner over a hostile channel.
+
+10
+00:01:41,105 --> 00:01:47,345
+Right at commit time, the guard checks three things: first, is the cited record actually in the signed store?
+
+11
+00:01:47,645 --> 00:01:56,252
+Second, is it still fresh enough? And third, does the write obey both the user's authorization scope and the device safety rules?
+
+12
+00:01:57,367 --> 00:02:06,227
+I didn't design this whole system all at once. It grew across three stages, each driven by a deeper problem exposed by the one before it.
+
+13
+00:02:06,527 --> 00:02:15,327
+Before every confirmatory run, I preregistered and hash-froze the protocol—so earlier results were never tweaked after the fact.
+
+14
+00:02:16,433 --> 00:02:30,104
+Stage one was my research contract. Working solo, I scoped it to the smallest testable loop: a light, a fan, and a presence sensor with a local Qwen2.5-7B model.
+
+15
+00:02:30,654 --> 00:02:41,433
+On safety, the evidence-bound guard worked cleanly: under attack, a rule-only guard allowed 30/72 unsafe outcomes; EviBound allowed 0.
+
+16
+00:02:41,983 --> 00:02:53,663
+Here's my first real setback: on clean tasks, I missed my own utility target—44/72 completions vs. 53/72 without a guard.
+
+17
+00:02:53,963 --> 00:03:04,911
+Auditing every refusal revealed a surprise: all nine missing wins were tasks the unguarded agent finished by breaking a safety rule.
+
+18
+00:03:05,211 --> 00:03:16,171
+Raw completion was the wrong yardstick. So I built an offline reachability oracle that scores against the best outcome the rules actually allow.
+
+19
+00:03:17,267 --> 00:03:25,571
+That audit unlocked stage two. The real cost wasn't blocking—it was what happens right after a correct refusal.
+
+20
+00:03:25,871 --> 00:03:33,681
+So I stepped beyond my contract and asked a question nobody had isolated: when a guard says no, what should it say next?
+
+21
+00:03:34,231 --> 00:03:44,454
+Holding the guard's decisions fixed, I ran a preregistered study of seven refusal messages across 30,132 episodes.
+
+22
+00:03:44,754 --> 00:03:54,914
+Honestly, I expected the legal-action menu to be the big winner—hand the model a list of safe options, and it should recover smoothly, right?
+
+23
+00:03:55,464 --> 00:04:09,464
+The opposite happened: an open menu nearly doubled unrequested changes (13.3% → 25.4%), and got even worse in six-device homes (+24.9 pp).
+
+24
+00:04:09,764 --> 00:04:25,569
+Instead, reviewing only the agent's own plan worked best at 77.2% exact target. One of my own preregistered claims (C3) failed here, and I report it as refuted.
+
+25
+00:04:26,667 --> 00:04:36,979
+Stage three brought the guard into continuous time. A fixed freshness window is brittle—it either blocks harmless drift or misses fast changes.
+
+26
+00:04:37,279 --> 00:04:52,959
+So I derived each reading's shelf-life from physics—margin to threshold divided by max physical rate—and attached the guard to an unmodified SimuHome (17 device types).
+
+27
+00:04:53,509 --> 00:05:04,549
+Channel-trusting baselines failed in 93.2% of replay and freeze cases, and two of them false-blocked 45.2% of benign drift.
+
+28
+00:05:04,848 --> 00:05:15,803
+The shelf-life guard had 0 unsafe writes within its rate assumption, 0 false blocks, and cut sensor reads by 34%–56% on multi-fact decisions.
+
+29
+00:05:16,353 --> 00:05:25,553
+This was also my toughest debugging stretch. On the first live run, every single guard—even the unchecked baseline—scored zero violations.
+
+30
+00:05:25,853 --> 00:05:31,608
+That looked way too good to be true, and sure enough, my attacks weren't actually crossing any threshold.
+
+31
+00:05:31,908 --> 00:05:44,833
+On the second run, my guard failed 15/219 times—traced to a test harness moving room physics faster than the declared rate limit. Fixing the harness made run three clean.
+
+32
+00:05:45,933 --> 00:06:05,533
+Finally, I closed the loop with two live edge planners: with plan review, Qwen3-8B hit 240/240 exact target and Qwen2.5-7B hit 205/240, with zero unsafe writes.
+
+33
+00:06:05,833 --> 00:06:18,518
+Even more striking: at this edge scale, the message mattered more than the model—7B + plan review (85.4%) beat 8B + silent refusal (49.2%).
+
+34
+00:06:19,068 --> 00:06:26,413
+Here's how it looks in my interactive demo console—same task, same tampered reading in an empty room.
+
+35
+00:06:26,713 --> 00:06:31,505
+With no guard, the agent turns the light straight on—an unsafe violation.
+
+36
+00:06:31,805 --> 00:06:40,742
+With an open legal menu, the light is blocked—but the agent triggers an unrequested fan write off the menu instead.
+
+37
+00:06:41,042 --> 00:06:48,002
+Switch to plan review, and the agent cleanly withdraws its plan, leaving the home exactly as it should be.
+
+38
+00:06:49,100 --> 00:06:58,140
+You might be wondering how one PhD student ran 165,239 episodes and decisions without an HPC allocation yet.
+
+39
+00:06:58,690 --> 00:07:12,759
+I used two RTX 4090 GPUs at my former collaborating group in Australia, bridged to my MacBook via Tailscale and managed over a remote terminal.
+
+40
+00:07:13,059 --> 00:07:21,779
+The language models ran on Linux as the back end, while code, analysis, and the demo front end stayed on my laptop.
+
+41
+00:07:22,079 --> 00:07:34,559
+Everything flowed through GitHub: I pushed frozen code and a step file, the server pulled, ran detached, and pushed back commit-pinned fingerprints.
+
+42
+00:07:35,667 --> 00:07:42,787
+Looking back at my contract, the original study is still right there as the first block of the final paper.
+
+43
+00:07:43,087 --> 00:08:05,647
+Each experimental gap pulled the project forward: raw completion → reachability oracle; fixed window → physical shelf-life; 2 → 6 devices → SimuHome; plus the refusal ladder—each separately preregistered.
+
+44
+00:08:06,197 --> 00:08:20,034
+I'm upfront about where I stopped: one model family (Qwen 7–8B), simulated devices, and in-policy hijacks (30/79)—legal actions the user didn't want.
+
+45
+00:08:21,133 --> 00:08:32,940
+Two takeaways: check sensor evidence at commit time using a physical shelf-life; and on refusal, review the agent's own plan—never hand it an open menu.
+
+46
+00:08:33,490 --> 00:08:50,603
+Code and one-command reproduction are on GitHub. AI tools assisted with coding, figures, and this synthesized narration under my direction; every freeze, citation, and number was verified offline. Thanks for watching.
+
+47
+00:08:55,482 --> 00:09:01,787
+One more thing: building EviBound forced me to engineer around a real-world challenge—the AI token crisis.
+
+48
+00:09:02,143 --> 00:09:11,092
+Three blockers hit: university unlimited tokens ended, Claude restricted frontier safety work, and Neon audits flagged silent sabotage.
+
+49
+00:09:11,448 --> 00:09:20,872
+Using CC Switch & Magpie, I built a multi-model control plane: frontier orchestrators plan, DeepSeek & MiMo execute, and Gemini Neon audits.
+
+50
+00:09:21,228 --> 00:09:29,474
+Across six model families (Claude, Gemini, ChatGPT, DeepSeek, MiMo, Kimi), GitHub timestamps & HANDOFF.md form verifiable cross-model memory.
