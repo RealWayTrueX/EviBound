@@ -1,5 +1,7 @@
 # EviBound-T+: Evidence-Bound Commit Guard and Plan-Anchored Refusal Feedback
 
+> **Interactive Project Showcase & Final Presentation (Live Web Page):** **[https://realwaytruex.github.io/EviBound/](https://realwaytruex.github.io/EviBound/)** — includes interactive attack/defense & refusal-ladder simulators, the 9m35s narrated presentation video with English subtitles, all 5 publication-grade vector figures, and the 8-page IEEE report PDF (English default, EN/中文 toggle).
+
 COSC 723 course project (end-state system: **EviBound-T+**, 165,239 evaluations and live decisions across controlled homes, 2/4/6-device scaling homes, continuous-time physics, and unmodified Matter-based SimuHome). Local edge-size LLM planners (`Qwen2.5-7B-Instruct` and `Qwen3-8B`, chosen for in-home privacy, zero recurring cloud token cost, low latency, and offline operation) control simulated home devices from sensor readings. If a reading is forged, replayed, or frozen while the room drifts, a well-formed command can still be unsafe. **EviBound-T+** pairs a commit-time physical evidence guard (`EviBound-T`: signed provenance, physics-derived shelf-life $\tau = m/(\kappa\bar{r})$, lazy short-circuit rereading, and fail-safe deferral on freeze) with plan-anchored refusal feedback (`SL_plan`, replacing silent failures and open legal-write menus). Everything is synthetic and offline: no real home, device, account, or paid API.
 
 **New readers: start with the [Reading Guide](docs/reading_guide.md)**, which
@@ -268,6 +270,8 @@ The evaluated smart-home planners (`Qwen2.5-7B-Instruct` and `Qwen3-8B`) are exp
 ---
 
 # 中文说明
+
+> **在线交互式项目展示页与结题汇报**：**[https://realwaytruex.github.io/EviBound/](https://realwaytruex.github.io/EviBound/)** — 集成攻防与拒绝阶梯交互演示、9 分 35 秒双语字幕演讲视频、5 张矢量论文配图及 8 页 IEEE 论文 PDF（支持中英一键切换）。
 
 COSC 723 课程项目（终局系统 **EviBound-T+**，累计 **165,239** 次受控、多设备、连续时间与真实 SimuHome 评测决策）。本地端侧 7B–8B 大模型（`Qwen2.5-7B-Instruct` 与 `Qwen3-8B`，兼顾家庭隐私不出户、零持续云端 Token 成本、低延迟与离线可用）根据传感器读数控制模拟家电。如果读数被篡改、重放或在物理漂移期间冻结，格式正确的指令依然可能引发安全事故。**EviBound-T+** 将前端物理证据提交门卫（`EviBound-T`：签名出处校验、基于设备最大物理速率的保质期 $\tau = m/(\kappa\bar{r})$、三值逻辑按需短路径重读与冻结故障安全）与后端**锚定原计划的拒绝反馈（`SL_plan`）**合为一体，彻底替代静默失败与有害的开放合法清单。全部为离线合成与本地模拟实验，不连接真实家居、设备或账号，不调用付费 API。
 
